@@ -17,7 +17,54 @@ let me={x:1500,y:1000,angle:0,hp:100,shield:100,credits:0,exp:0,level:1,faction:
 const color=f=>f==="EA"?0x49baff:f==="MD"?0xff5868:0x69e68c,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const playerMeshes=new Map(),alienMeshes=new Map(),cargoMeshes=new Map(),asteroidMeshes=new Map(),shotMeshes=[];
 const mat=(c,metal=.65)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:.32,emissive:c,emissiveIntensity:.13});
-function makeShip(c,alien=false){const group=new THREE.Group(),body=new THREE.Mesh(new THREE.ConeGeometry(alien?19:15,62,7),mat(c));body.rotation.z=-Math.PI/2;body.rotation.x=Math.PI/2;body.scale.set(1,1,1);body.castShadow=true;group.add(body);const wingGeo=new THREE.BoxGeometry(28,3,42),wing=new THREE.Mesh(wingGeo,mat(c));wing.position.set(-8,0,0);wing.rotation.y=.35;group.add(wing);const cockpit=new THREE.Mesh(new THREE.SphereGeometry(7,12,8),new THREE.MeshStandardMaterial({color:0xb8f4ff,emissive:0x2e9cff,emissiveIntensity:1.2,metalness:.4}));cockpit.position.set(13,5,0);cockpit.scale.set(1.3,.55,.7);group.add(cockpit);const flame=new THREE.Mesh(new THREE.ConeGeometry(5,22,10),new THREE.MeshBasicMaterial({color:0x39cfff}));flame.rotation.z=Math.PI/2;flame.position.x=-37;group.add(flame);return group}
+function makeShip(c,alien=false){
+ const g=new THREE.Group(), C=new THREE.Color(c);
+ const standard=(color,metalness=.7,roughness=.28,emissive=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive:color,emissiveIntensity:emissive});
+ const glow=(color,intensity=1.5)=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,metalness:.35,roughness:.2});
+ const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+ if(!alien){
+  const hull=standard(C, .86,.24,.22), dark=standard(0x172b43,.82,.32), trim=glow(0x45dfff,1.05), glass=glow(0x8beaff,2.1);
+  // Aerodynamic armored fuselage, nose points along +X.
+  const core=add(new THREE.CylinderGeometry(2.8,10.5,58,10,1),hull,0,0,0,0,0,-Math.PI/2);core.scale.set(1,1,.82);
+  add(new THREE.ConeGeometry(5.2,20,10),hull,37,0,0,0,0,-Math.PI/2);
+  add(new THREE.ConeGeometry(3.6,13,8),dark,-32,0,0,0,0,Math.PI/2);
+  // Swept delta wings with layered armor.
+  const shape=new THREE.Shape();shape.moveTo(-18,-9);shape.lineTo(22,-7);shape.lineTo(5,0);shape.lineTo(-27,18);shape.lineTo(-22,5);shape.closePath();
+  const wingGeo=new THREE.ExtrudeGeometry(shape,{depth:2.2,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.8,bevelThickness:.6});
+  for(const side of [-1,1]){
+   const w=add(wingGeo,hull,-5,-1,side*8,side*Math.PI/2,0,0);w.scale.set(1,1,1);
+   add(new THREE.BoxGeometry(28,1.1,2.6),dark,-6,1,side*18,0,0,-.08);
+   add(new THREE.BoxGeometry(12,1.4,2),trim,-9,2,side*21);
+   add(new THREE.CylinderGeometry(2.2,3.8,23,10),dark,-20,0,side*9,Math.PI/2,0,0);
+   add(new THREE.ConeGeometry(2.5,12,10),glow(0x25aaff,2.8),-34,0,side*9,0,0,Math.PI/2);
+   add(new THREE.BoxGeometry(7,2,1.2),trim,19,0,side*5);
+  }
+  // Cockpit canopy, dorsal sensor and luminous engine core.
+  const canopy=add(new THREE.SphereGeometry(7,18,12),glass,10,5,0);canopy.scale.set(1.7,.58,.82);
+  add(new THREE.BoxGeometry(12,2,3),dark,-4,8,0);
+  add(new THREE.SphereGeometry(3.2,12,8),trim,-3,10,0);
+  const engine=add(new THREE.CylinderGeometry(4.5,6.5,17,12),dark,-29,0,0,0,0,Math.PI/2);
+  add(new THREE.ConeGeometry(4.8,19,12),glow(0x20bfff,2.5),-45,0,0,0,0,Math.PI/2);
+  for(let i=0;i<4;i++)add(new THREE.BoxGeometry(8,1,1),trim,-12+i*5,4,-3+i*2);
+ }else{
+  const skin=standard(C,.48,.42,.3),armor=standard(0x202c42,.76,.3,.2),bio=glow(0x8effd0,1.7),eye=glow(0xff4b8c,2.8);
+  // Alien silhouettes combine an armored carapace with an organic core.
+  const core=add(new THREE.IcosahedronGeometry(14,2),skin,0,0,0);core.scale.set(1.25,.78,1);
+  add(new THREE.SphereGeometry(9,18,12),armor,8,3,0).scale.set(1.25,.75,.9);
+  add(new THREE.SphereGeometry(5,16,10),bio,14,4,0).scale.set(1.1,.65,.7);
+  for(const side of [-1,1]){
+   add(new THREE.SphereGeometry(3.1,12,8),eye,16,7,side*4).scale.set(1.2,.7,.65);
+   const limb=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-3,0,side*7),new THREE.Vector3(-12,5,side*16),new THREE.Vector3(-21,1,side*22),new THREE.Vector3(-27,-4,side*17)]),18,2.4,7,false);
+   add(limb,skin);
+   const blade=add(new THREE.ConeGeometry(3.4,17,7),armor,-21,1,side*17,0,0,Math.PI/2);blade.rotation.z=side*.45;
+   add(new THREE.TorusGeometry(7,1.2,6,24),bio,-4,1,side*10,Math.PI/2,0,0);
+  }
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;add(new THREE.ConeGeometry(2.5,13,6),armor,-9,10*Math.cos(a),10*Math.sin(a),0,0,Math.PI/2+a)}
+  add(new THREE.SphereGeometry(4,12,8),glow(0xffb04a,2.1),-13,-3,0);
+ }
+ g.traverse(o=>{if(o.isMesh){o.geometry.computeVertexNormals();o.castShadow=true}});
+ return g;
+}
 const planet=new THREE.Mesh(new THREE.SphereGeometry(210,48,32),new THREE.MeshStandardMaterial({color:0x315d82,roughness:.85,metalness:.08}));planet.position.set(900,-5,-650);scene.add(planet);const ring=new THREE.Mesh(new THREE.TorusGeometry(290,8,8,100),new THREE.MeshStandardMaterial({color:0x7895aa,metalness:.8,roughness:.3}));ring.position.copy(planet.position);ring.rotation.x=1.25;scene.add(ring);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function pos(x,y,height=0){return new THREE.Vector3(x-1500,height,1000-y)}
