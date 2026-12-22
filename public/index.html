@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REALORBIT – Multiplayer Demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="top"><div class="brand">◉ REAL<span>ORBIT</span></div><div id="status">Łączenie z serwerem…</div></div>
+<div id="panel">
+  <label>Pilot <input id="pilot" maxlength="16" value="Pilot"></label>
+  <label>Frakcja <select id="faction"><option value="EA">🔵 Earth Alliance</option><option value="MD">🔴 Mars Dominion</option><option value="VS">🟢 Venus Syndicate</option></select></label>
+  <button id="join">DOŁĄCZ DO BITWY</button>
+  <p>Sterowanie: WASD / strzałki – lot • Mysz – celowanie • Klik – laser • Spacja – rakieta</p>
+</div>
+<main><canvas id="game" width="1200" height="720"></canvas>
+<aside><h3>RADAR / PILOCI</h3><div id="players">Oczekiwanie na pilotów…</div><hr><div id="stats">Kadłub: 100%<br>Punkty: 0</div><div id="feed"></div></aside>
+</main>
+<script src="game.js"></script>
+</body></html>
