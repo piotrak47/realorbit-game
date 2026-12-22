@@ -23,30 +23,41 @@ function makeShip(c,alien=false){
  const glow=(color,intensity=1.5)=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,metalness:.35,roughness:.2});
  const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
  if(!alien){
-  const hull=standard(C, .86,.24,.22), dark=standard(0x172b43,.82,.32), trim=glow(0x45dfff,1.05), glass=glow(0x8beaff,2.1);
-  // Aerodynamic armored fuselage, nose points along +X.
-  const core=add(new THREE.CylinderGeometry(2.8,10.5,58,10,1),hull,0,0,0,0,0,-Math.PI/2);core.scale.set(1,1,.82);
-  add(new THREE.ConeGeometry(5.2,20,10),hull,37,0,0,0,0,-Math.PI/2);
-  add(new THREE.ConeGeometry(3.6,13,8),dark,-32,0,0,0,0,Math.PI/2);
-  // Swept delta wings with layered armor.
-  const shape=new THREE.Shape();shape.moveTo(-18,-9);shape.lineTo(22,-7);shape.lineTo(5,0);shape.lineTo(-27,18);shape.lineTo(-22,5);shape.closePath();
-  const wingGeo=new THREE.ExtrudeGeometry(shape,{depth:2.2,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.8,bevelThickness:.6});
+  // F-35-inspired stealth fighter silhouette: broad blended body, clipped delta wings and twin canted tails.
+  const hull=standard(C,.82,.3,.16), panel=standard(0x263b53,.88,.34), edge=standard(0x71879a,.8,.3), canopyMat=glow(0x68c9ed,1.35), nav=glow(0x35dfff,1.5), engineGlow=glow(0x299dff,2.4);
+  // Long faceted fuselage, nose points along +X.
+  const body=add(new THREE.CylinderGeometry(5.2,9.2,62,8,1),hull,0,0,0,0,0,-Math.PI/2);
+  body.scale.set(1,.82,1);
+  add(new THREE.ConeGeometry(5.2,23,8),hull,40,0,0,0,0,-Math.PI/2);
+  add(new THREE.BoxGeometry(28,5,17),hull,-7,1,0);
+  add(new THREE.BoxGeometry(22,2.2,20),panel,-8,4,0);
+  // Wide, sharply swept clipped-delta wings; mirrored port and starboard.
+  const wing=new THREE.Shape();
+  wing.moveTo(20,-5);wing.lineTo(7,-8);wing.lineTo(-29,-25);wing.lineTo(-23,-4);wing.lineTo(-31,20);wing.lineTo(-10,14);wing.lineTo(13,7);wing.closePath();
+  const wingGeo=new THREE.ExtrudeGeometry(wing,{depth:2.4,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.7,bevelThickness:.5});
   for(const side of [-1,1]){
-   const w=add(wingGeo,hull,-5,-1,side*8,side*Math.PI/2,0,0);w.scale.set(1,1,1);
-   add(new THREE.BoxGeometry(28,1.1,2.6),dark,-6,1,side*18,0,0,-.08);
-   add(new THREE.BoxGeometry(12,1.4,2),trim,-9,2,side*21);
-   add(new THREE.CylinderGeometry(2.2,3.8,23,10),dark,-20,0,side*9,Math.PI/2,0,0);
-   add(new THREE.ConeGeometry(2.5,12,10),glow(0x25aaff,2.8),-34,0,side*9,0,0,Math.PI/2);
-   add(new THREE.BoxGeometry(7,2,1.2),trim,19,0,side*5);
+   add(wingGeo,hull,-2,-1,side*7,side*Math.PI/2,0,0);
+   // Subtle panel seams and weapon-bay doors, not exposed missiles.
+   add(new THREE.BoxGeometry(29,1,2.1),panel,-13,1,side*18,0,0,-.12);
+   add(new THREE.BoxGeometry(19,.8,1.2),edge,-7,2.5,side*14,0,0,-.18);
+   add(new THREE.BoxGeometry(12,1.1,2.2),nav,5,.8,side*12);
+   // Outward-canted twin vertical stabilizers at the rear.
+   const tail=add(new THREE.BoxGeometry(19,13,2.2),panel,-22,7,side*8,0,0,side*.38);
+   tail.scale.set(1,1,1);
+   add(new THREE.BoxGeometry(8,1.2,2),edge,-20,13,side*11,0,0,side*.38);
   }
-  // Cockpit canopy, dorsal sensor and luminous engine core.
-  const canopy=add(new THREE.SphereGeometry(7,18,12),glass,10,5,0);canopy.scale.set(1.7,.58,.82);
-  add(new THREE.BoxGeometry(12,2,3),dark,-4,8,0);
-  add(new THREE.SphereGeometry(3.2,12,8),trim,-3,10,0);
-  const engine=add(new THREE.CylinderGeometry(4.5,6.5,17,12),dark,-29,0,0,0,0,Math.PI/2);
-  add(new THREE.ConeGeometry(4.8,19,12),glow(0x20bfff,2.5),-45,0,0,0,0,Math.PI/2);
-  for(let i=0;i<4;i++)add(new THREE.BoxGeometry(8,1,1),trim,-12+i*5,4,-3+i*2);
- }else{
+  // F-35-like raised canopy with a smooth, dark blue glass finish.
+  const canopy=add(new THREE.SphereGeometry(7,20,12),canopyMat,13,6,0);
+  canopy.scale.set(1.75,.72,.92);
+  add(new THREE.BoxGeometry(11,1.2,1.2),panel,7,10,0);
+  // Twin engine details and rear exhaust.
+  add(new THREE.CylinderGeometry(5.2,6.2,14,12),panel,-30,0,0,0,0,Math.PI/2);
+  add(new THREE.CylinderGeometry(2.4,3.8,5,12),engineGlow,-38,0,0,0,0,Math.PI/2);
+  add(new THREE.BoxGeometry(13,2,2),panel,-26,-4,0);
+  // Small electro-optical sensor and restrained navigation lights.
+  add(new THREE.SphereGeometry(1.7,10,8),nav,24,2,0);
+  add(new THREE.BoxGeometry(3,1.2,1.2),nav,-4,2,sideSafeZ());
+ }
   const skin=standard(C,.48,.42,.3),armor=standard(0x202c42,.76,.3,.2),bio=glow(0x8effd0,1.7),eye=glow(0xff4b8c,2.8);
   // Alien silhouettes combine an armored carapace with an organic core.
   const core=add(new THREE.IcosahedronGeometry(14,2),skin,0,0,0);core.scale.set(1.25,.78,1);
