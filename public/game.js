@@ -54,11 +54,68 @@ function nearestEnemy(){
 }
 function color(f){return f==="EA"?"#42baff":f==="MD"?"#ff4b57":"#67f58a";}
 function drawShip(x,y,angle,f,own=false){
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-  ctx.shadowBlur=own?22:12;ctx.shadowColor=color(f);ctx.fillStyle=color(f);
-  ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-13,-12);ctx.lineTo(-8,0);ctx.lineTo(-13,12);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#d9f5ff";ctx.fillRect(-13,-3,8,6);
-  ctx.fillStyle="#fff";ctx.fillRect(-19,-2,5,4);
+  // Stylized stealth fighter inspired by modern twin-engine air-superiority jets.
+  // Local nose points right; faction color remains visible for team identification.
+  const team=color(f);
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(angle);
+  ctx.shadowBlur=own?24:13;
+  ctx.shadowColor=team;
+
+  // Main blended wing / fuselage silhouette.
+  ctx.fillStyle=team;
+  ctx.strokeStyle=own?"#e9f8ff":"#c7e9ff";
+  ctx.lineWidth=1.15;
+  ctx.beginPath();
+  ctx.moveTo(25,0);       // pointed nose
+  ctx.lineTo(7,-4);
+  ctx.lineTo(-7,-19);     // swept outer wing
+  ctx.lineTo(-13,-18);
+  ctx.lineTo(-10,-6);
+  ctx.lineTo(-20,-8);     // twin tailplane
+  ctx.lineTo(-17,-2);
+  ctx.lineTo(-17,2);
+  ctx.lineTo(-20,8);
+  ctx.lineTo(-10,6);
+  ctx.lineTo(-13,18);
+  ctx.lineTo(-7,19);
+  ctx.lineTo(7,4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Dark center fuselage and canopy.
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#172b42";
+  ctx.beginPath();
+  ctx.moveTo(22,0);ctx.lineTo(5,-3.2);ctx.lineTo(-12,-4.2);
+  ctx.lineTo(-15,0);ctx.lineTo(-12,4.2);ctx.lineTo(5,3.2);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle="#b9eaff";
+  ctx.beginPath();
+  ctx.moveTo(12,0);ctx.lineTo(3,-2.1);ctx.lineTo(-3,-1.7);
+  ctx.lineTo(-5,0);ctx.lineTo(-3,1.7);ctx.lineTo(3,2.1);
+  ctx.closePath();ctx.fill();
+
+  // Engine nacelles and subtle afterburner glow.
+  for(const side of [-1,1]){
+    ctx.fillStyle="#263b52";
+    ctx.beginPath();
+    ctx.moveTo(-8,side*7);ctx.lineTo(-17,side*10);
+    ctx.lineTo(-20,side*8);ctx.lineTo(-13,side*5);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle=own?"#a8f0ff":"#83cfff";
+    ctx.fillRect(-20,side*7-1.2,3,2.4);
+    ctx.strokeStyle="#eaf8ff";
+    ctx.lineWidth=.8;
+    ctx.beginPath();ctx.moveTo(4,side*5);ctx.lineTo(-8,side*15);ctx.stroke();
+  }
+
+  // Small national/faction marker.
+  ctx.fillStyle="#ffffff";
+  ctx.globalAlpha=.9;
+  ctx.fillRect(-5,-1,5,2);
   ctx.restore();
 }
 function frame(){
