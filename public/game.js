@@ -11,7 +11,20 @@ let mouse = {x:canvas.width/2,y:canvas.height/2};
 let shots = [], stars = Array.from({length:220},()=>({x:Math.random()*2400,y:Math.random()*1600,r:Math.random()*1.7+.3}));
 let lastMove = 0, joined = false;
 
-function connect(){
+
+const mobile={moveX:0,moveY:0,aimX:1,aimY:0,aimActive:false,activeTarget:null};
+function bindPad(id,kind){const pad=document.getElementById(id);if(!pad)return;const knob=pad.querySelector(".stick");let pointer=null;
+function update(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy)||1,n=Math.min(1,max/len),x=dx/len*n,y=dy/len*n;knob.style.transform=`translate(${x*max}px,${y*max}px)`;
+if(kind==="move"){mobile.moveX=x;mobile.moveY=y}else{mobile.aimX=x;mobile.aimY=y;mobile.aimActive=Math.hypot(x,y)>.12}}
+pad.addEventListener("pointerdown",e=>{e.preventDefault();pointer=e.pointerId;pad.setPointerCapture(pointer);update(e)});
+pad.addEventListener("pointermove",e=>{if(e.pointerId===pointer){e.preventDefault();update(e)}});
+function end(e){if(e.pointerId!==pointer)return;pointer=null;knob.style.transform="";if(kind==="move"){mobile.moveX=0;mobile.moveY=0}else mobile.aimActive=false}
+pad.addEventListener("pointerup",end);pad.addEventListener("pointercancel",end)}
+bindPad("movePad","move");bindPad("aimPad","aim");
+document.getElementById("fireTouch")?.addEventListener("pointerdown",e=>{e.preventDefault();shoot()});
+document.getElementById("nextTarget")?.addEventListener("click",()=>cycleTarget());
+function cycleTarget(){const list=[...players.filter(p=>p.id!==myId&&p.faction!==me.faction),...bots].filter(p=>Math.hypot(p.x-me.x,p.y-me.y)<900).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y));if(!list.length){feedEl.textContent="Brak przeciwników w pobliżu.";mobile.activeTarget=null;return}const i=list.findIndex(p=>p.id===mobile.activeTarget);mobile.activeTarget=list[(i+1)%list.length].id;const t=list[(i+1)%list.length];feedEl.textContent="Namierzono: "+(t.name||"Bojowy dron")}
+\nfunction connect(){
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   socket = new WebSocket(`${proto}//${location.host}`);
   socket.onopen = ()=>{statusEl.textContent="Połączono z serwerem";};
