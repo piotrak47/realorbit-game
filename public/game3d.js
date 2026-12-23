@@ -23,7 +23,7 @@ let stationMesh=null,gateMeshes=[],planetMeshes=[],nebulaMeshes=[];
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitPoint=new THREE.Vector3();
 const factionColor=f=>f==="EA"?0x49baff:f==="MD"?0xff626e:0x70e59c;
 function mat(color,metalness=.55,roughness=.38,emissive=0){return new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?1.1:0})}
-function clearGroup(g){while(g.children.length){const o=g.children.pop();if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}}}
+function clearGroup(g){while(g.children.length){const o=g.children[0];g.remove(o);o.traverse?.(child=>{if(child.geometry)child.geometry.dispose();if(child.material){if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());else child.material.dispose();}});}}
 function buildShip(color=0x49baff,scale=1){
  const g=new THREE.Group(),hull=mat(0x263b50,.82,.3),trim=mat(color,.7,.25,color),glass=new THREE.MeshPhysicalMaterial({color:0x8be4ff,metalness:.45,roughness:.12,transparent:true,opacity:.88,clearcoat:1});
  const body=new THREE.Mesh(new THREE.ConeGeometry(19,72,6),hull);body.rotation.x=Math.PI/2;body.rotation.z=Math.PI;body.scale.set(1,.72,1);g.add(body);
