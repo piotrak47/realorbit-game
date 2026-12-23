@@ -92,3 +92,5 @@ body{background:#030914;color:#d9e8f4;font-family:Inter,Segoe UI,Arial,sans-seri
 html{scroll-behavior:auto}.home .panel,.home .portal-shell{box-shadow:none}.home .portal-columns{content-visibility:auto;contain-intrinsic-size:720px}.home .portal-footer{content-visibility:auto;contain-intrinsic-size:44px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 .ammo-counter{color:#8edfff;font-size:11px;font-weight:bold;padding:7px 10px;border:1px solid #28536e;background:#081b2a;border-radius:3px;white-space:nowrap}
+
+.install-app{margin-left:10px;padding:8px 11px;border-color:#5b9cba;background:linear-gradient(#2c6684,#12334b);font-size:10px;white-space:nowrap}.install-app[hidden]{display:none}@media(max-width:700px){.top-inner{gap:8px}.install-app{position:fixed;z-index:1000;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:0;padding:13px 15px;border-radius:4px;box-shadow:0 4px 18px #000;font-size:11px}.top-links{display:none}}
