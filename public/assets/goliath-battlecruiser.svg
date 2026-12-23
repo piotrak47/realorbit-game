@@ -1,1 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="246" viewBox="0 0 256 246"><image width="256" height="246" href="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCABcAFADASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAAAgMABAUBBv/EADcQAAICAQIDBQUGBQUAAAAAAAECAxEABBIFITEiQVFhcRMUMkLBBhVSgZGxNERT0fBzoaLh8f/EABcBAQEBAQAAAAAAAAAAAAAAAAABAgP/xAAdEQEAAgMBAAMAAAAAAAAAAAAAARECEiEiAxNB/9oADAMBAAIRAxEAPwDxtZKwqyVmkDWWNLo21G5mOyJBbuR0H98bw3QScQ1ccEQtnNC+nmT5DNDjjxwxLpdHfu8Z27/6j97H6eWBiPtLsUG1b5Am+WHpkjeUJMSFbluHynx88CsnpgN1Wkk0spSQejDoR3EYis9Nw6FeKcPXSzACUqW07nxHVPQ5gaiBoJSjAgg1R7j4YCKyVhVkrICrOgWaGNhgknkCRIXbrQ/fNP7uOigDzLUrGuY+GjzL/APcWUvcLiHDuBT6scptQfYxkdQo+IjMzjQCeyhU9mK1I8W7z9Pyx+s1xm4LpEChVjVgKPU31/wBsyGdnVVZiQvIX3ZQuslYVZMI2+EMTw1kD08ZMsZHVa6/Q477TaZZ1g18S17ylsB+MdcwRI6oFDEKDurzzan1pPCINOVBuclW/Dy6YVgVkrNefhb6iBZ9OnMjmAKHIWT5fXMx0aN2R1KspoqRRByWU0ODyNDJI6MVPIEjw58su8RcyKu5ud0LFE9cz+HuEMli+lA4+fUx3tZwe0O/LX63GXnVVHa4REPAsP+WVKzQhiP3e46j2jEHyI/6yjWGBQRiWdEJIDMBYxdY/SfxcH+oMUvNR6YRyuWXtQa0+kTvMpP6DKiLucDxOXdYtNpGY7VUMT64IaOhnMelG1u7nQ8MyOJEvrCzElmVSSepy5p9QhUBGHIVROU9ewfU2BQ2jlim8sriIKjlaPdtq2FX4emBWczt4YXuHzAxvp3YAN0J7j/n7ZVVV9uN3w7u1+XXFpI0Mqyotuvw8+maEscet0/tRJskUXICQN3icKrctPqIZ5AViZ9ylBZoHuGc0sY2CWRbhNrfnX+HElTFqkMm9YwtpXM14jOaaNnEpthFfNroA+eQo7TJu1KITXOr/AHxmvn9tqKUgog2iulDDmK6GMCOQPqPmI6DKKd5qr51eUMBIIINEdDnZXMshcgAnuAoYGS8IG8l4N528AryzDGEl9lIO2Yncqfl7Jr8+/C4eVilWR4w7AbgCLC+BrxzvvQl4tNO6lmMZBI+Y1V/nmL9U6fXMY7JxNDINKVIDHepN185x3DVCcOJPV5T+gU4z7ROv3ZowBTLLMrjvB3E/XGaORR9n4Ozcm+Z66cghH1zTLM1MYOp1JjXkkj7gPlG7r6YjNPTa33fi2tKqCJWbmVBoFrqvO6ynrFQSs0SbFv4R0Hp5ZmMvVNT8c67EZLwbyXm3MN5Lzmcwqz/Mgk7V2A34cuWLikEbk1uFbbvqLH9s5KxZY76BfqRgXkrrU5cpf1GpOqlEq9mMTltpPMFueDBqTpoERxvVon2gHpvsc8raYkzBLO1mUkel4tmLPzN7QFHoMMmtLvnZ/g3EG7usMkbJvAEAfrlfDDEQsvduGK61tyg3nbwLzuVl/9k="/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320" viewBox="0 0 256 320">
+<defs>
+ <linearGradient id="hull" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0f4f6"/><stop offset=".24" stop-color="#8798a7"/><stop offset=".52" stop-color="#263747"/><stop offset=".78" stop-color="#aab8c2"/><stop offset="1" stop-color="#354757"/></linearGradient>
+ <linearGradient id="wing" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#dbe4e9"/><stop offset=".45" stop-color="#526575"/><stop offset="1" stop-color="#182735"/></linearGradient>
+ <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#bffaff"/><stop offset="1" stop-color="#0788ff"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<!-- engine glow -->
+<path d="M92 264 L110 313 Q128 326 146 313 L164 264Z" fill="#087dff" opacity=".42" filter="url(#shadow)"/>
+<path d="M103 265 L114 310 L128 316 L142 310 L153 265Z" fill="url(#glow)" opacity=".9"/>
+<!-- broad armored swept wings -->
+<path d="M112 92 L25 132 L5 226 L74 204 L108 250 L128 266 L148 250 L182 204 L251 226 L231 132 L144 92Z" fill="url(#wing)" stroke="#d7e3eb" stroke-width="2.5"/>
+<path d="M108 121 L31 159 L18 211 L79 184 L112 220Z" fill="#182a39" stroke="#71899b" stroke-width="1.5"/>
+<path d="M148 121 L225 159 L238 211 L177 184 L144 220Z" fill="#182a39" stroke="#71899b" stroke-width="1.5"/>
+<path d="M24 181 L83 160 L67 190 L18 216Z M232 181 L173 160 L189 190 L238 216Z" fill="#aebbc4" opacity=".65"/>
+<!-- central armored spine -->
+<path d="M128 13 L151 58 L165 133 L153 232 L143 274 L128 292 L113 274 L103 232 L91 133 L105 58Z" fill="url(#hull)" stroke="#e4edf2" stroke-width="2.5"/>
+<path d="M128 25 L139 75 L145 143 L135 231 L128 269 L121 231 L111 143 L117 75Z" fill="#263b4b" stroke="#8fa5b5" stroke-width="1.5"/>
+<!-- command bridge -->
+<path d="M128 61 L143 93 L139 127 L128 143 L117 127 L113 93Z" fill="#0b1c2a" stroke="#8beaff" stroke-width="2"/>
+<path d="M128 69 L136 96 L128 119 L120 96Z" fill="#64dfff" opacity=".75"/>
+<!-- armor plates and red insignia -->
+<path d="M96 143 L112 154 L104 195 L84 181Z M160 143 L144 154 L152 195 L172 181Z" fill="#c6d0d6" stroke="#425665" stroke-width="2"/>
+<path d="M80 167 L98 158 L91 174 L73 184Z M176 167 L158 158 L165 174 L183 184Z" fill="#c52d36"/>
+<path d="M115 164 L128 174 L141 164 L137 214 L128 228 L119 214Z" fill="#7f929f" stroke="#d6e0e5" stroke-width="1.5"/>
+<!-- side cannons -->
+<path d="M52 139 L84 126 L96 135 L70 153Z M204 139 L172 126 L160 135 L186 153Z" fill="#aebbc4" stroke="#243746" stroke-width="2"/>
+<path d="M53 137 L30 126 L24 133 L51 148Z M203 137 L226 126 L232 133 L205 148Z" fill="#d2dbe0" stroke="#3b5060" stroke-width="2"/>
+<path d="M28 129 L13 123 M228 129 L243 123" stroke="#ff5c4d" stroke-width="4" stroke-linecap="round"/>
+<!-- engine nacelles -->
+<path d="M77 205 L101 218 L107 257 L87 245Z M179 205 L155 218 L149 257 L169 245Z" fill="#354a5b" stroke="#9eafba" stroke-width="2"/>
+<path d="M91 240 L101 259 L98 274 L86 256Z M165 240 L155 259 L158 274 L170 256Z" fill="#32cfff"/>
+<!-- hull seams -->
+<g fill="none" stroke="#d5e0e6" stroke-width="1" opacity=".7"><path d="M128 148 L128 256 M103 110 L119 132 M153 110 L137 132 M43 174 L79 190 M213 174 L177 190 M105 225 L119 245 M151 225 L137 245"/></g>
+<g fill="#ff554d"><path d="M106 102 l8 5 -8 5Z M150 102 l-8 5 8 5Z"/><circle cx="128" cy="151" r="3"/></g>
+</svg>
