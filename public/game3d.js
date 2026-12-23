@@ -5,13 +5,15 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,power
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.setSize(canvas.clientWidth||1200,canvas.clientHeight||720,false);
 renderer.shadowMap.enabled=false;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x020817);scene.fog=new THREE.FogExp2(0x020817,.00048);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x020817);scene.fog=new THREE.FogExp2(0x020817,.00012);
+const skyGeo=new THREE.SphereGeometry(7800,32,24);
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{uTime:{value:0}},vertexShader:"varying vec3 vDir; void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:"varying vec3 vDir;uniform float uTime; float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);} float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);} float fbm(vec3 p){float v=0.0,a=.55;for(int i=0;i<5;i++){v+=noise(p)*a;p*=2.03;a*=.5;}return v;} void main(){vec3 d=normalize(vDir);float n=fbm(d*5.2+vec3(0.,uTime*.002,0.));float band=fbm(d*vec3(9.,3.,9.)+vec3(1.7,0.,2.));float cloud=smoothstep(.43,.78,n*.72+band*.32);vec3 col=vec3(.004,.008,.022);col+=cloud*vec3(.035,.075,.19);col+=pow(cloud,2.2)*vec3(.11,.035,.16);float stars=step(.9978,hash(floor(d*2400.)));col+=stars*vec3(.72,.83,1.0);float glow=pow(max(0.,1.-abs(d.y+.18)*3.2),5.);col+=glow*vec3(.012,.026,.065);gl_FragColor=vec4(col,1.);}"});
+const sky=new THREE.Mesh(skyGeo,skyMat);sky.frustumCulled=false;scene.add(sky);
 const camera=new THREE.PerspectiveCamera(58,1,1,9000);
 scene.add(new THREE.HemisphereLight(0x9fcfff,0x10182d,2.1));
 const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-900,1400,600);sun.castShadow=false;scene.add(sun);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(3400,2400),new THREE.MeshStandardMaterial({color:0x07172a,roughness:1,metalness:.1}));floor.rotation.x=-Math.PI/2;floor.position.y=-55;scene.add(floor);
-const grid=new THREE.GridHelper(3400,68,0x153b5c,0x0b233b);grid.position.y=-53;scene.add(grid);
-const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<1800;i++)starPos.push((Math.random()-.5)*6000,Math.random()*1800+100,(Math.random()-.5)*4200);starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xb8dcff,size:3,sizeAttenuation:true})));
+// Open-space scene: no artificial floor or ground grid.
+const starGeo=new THREE.BufferGeometry(),starPos=[],starColors=[];for(let i=0;i<2600;i++){starPos.push((Math.random()-.5)*6500,Math.random()*2600-300,(Math.random()-.5)*5000);const v=.55+Math.random()*.45;starColors.push(v*.72,v*.84,v)}starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));starGeo.setAttribute("color",new THREE.Float32BufferAttribute(starColors,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({size:2.2,sizeAttenuation:true,vertexColors:true,transparent:true,opacity:.9})));
 const world={width:3000,height:2000};let socket,myId=null,players=[],npcs=[],cargo=[],asteroids=[],joined=false,selected=null,lastMove=0,lastUi=0,dest=null,shots=[],touchMove={x:0,y:0};
 let me={x:1500,y:1000,angle:0,hp:100,shield:100,credits:0,exp:0,level:1,faction:"EA",name:"Pilot",fuel:100,ores:{Fe:0,Ti:0,Kr:0},reputation:0,modules:0,cargoUsed:0};
 const color=f=>f==="EA"?0x49baff:f==="MD"?0xff5868:0x69e68c,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -26,11 +28,11 @@ function makeShip(c,alien=false){
   // F-35-inspired stealth fighter silhouette: broad blended body, clipped delta wings and twin canted tails.
   const hull=standard(C,.82,.3,.16), panel=standard(0x263b53,.88,.34), edge=standard(0x71879a,.8,.3), canopyMat=glow(0x68c9ed,1.35), nav=glow(0x35dfff,1.5), engineGlow=glow(0x299dff,2.4);
   // Long faceted fuselage, nose points along +X.
-  const body=add(new THREE.CylinderGeometry(5.2,9.2,62,8,1),hull,0,0,0,0,0,-Math.PI/2);
-  body.scale.set(1,.82,1);
+  const body=add(new THREE.CylinderGeometry(5.2,9.2,62,8,1),hull,0,0,0,0,0,-Math.PI/2);body.scale.set(1,.82,1);
   add(new THREE.ConeGeometry(5.2,23,8),hull,40,0,0,0,0,-Math.PI/2);
-  add(new THREE.BoxGeometry(28,5,17),hull,-7,1,0);
-  add(new THREE.BoxGeometry(22,2.2,20),panel,-8,4,0);
+  add(new THREE.BoxGeometry(34,5.5,15),hull,-5,1,0);add(new THREE.BoxGeometry(25,2.2,18),panel,-8,4,0);add(new THREE.BoxGeometry(28,2.2,12),edge,-10,-4,0);
+  for(const side of [-1,1]){add(new THREE.BoxGeometry(38,2.2,2.2),edge,-2,-1,side*8,0,0,-.08);add(new THREE.BoxGeometry(18,1.1,2),panel,5,-3,side*7);add(new THREE.BoxGeometry(10,1,1.2),nav,18,0,side*4)}
+  add(new THREE.BoxGeometry(12,2.2,8),panel,-18,5,0);add(new THREE.BoxGeometry(7,1.2,10),edge,-24,2,0);
   // Wide, sharply swept clipped-delta wings; mirrored port and starboard.
   const wing=new THREE.Shape();
   wing.moveTo(20,-5);wing.lineTo(7,-8);wing.lineTo(-29,-25);wing.lineTo(-23,-4);wing.lineTo(-31,20);wing.lineTo(-10,14);wing.lineTo(13,7);wing.closePath();
@@ -51,9 +53,8 @@ function makeShip(c,alien=false){
   canopy.scale.set(1.75,.72,.92);
   add(new THREE.BoxGeometry(11,1.2,1.2),panel,7,10,0);
   // Twin engine details and rear exhaust.
-  add(new THREE.CylinderGeometry(5.2,6.2,14,12),panel,-30,0,0,0,0,Math.PI/2);
-  add(new THREE.CylinderGeometry(2.4,3.8,5,12),engineGlow,-38,0,0,0,0,Math.PI/2);
-  add(new THREE.BoxGeometry(13,2,2),panel,-26,-4,0);
+  for(const side of [-1,1]){add(new THREE.CylinderGeometry(4.4,5.5,17,12),panel,-29,0,side*5,0,0,Math.PI/2);add(new THREE.CylinderGeometry(2.8,3.8,5,12),engineGlow,-39,0,side*5,0,0,Math.PI/2);add(new THREE.TorusGeometry(4.1,.8,8,20),edge,-38,0,side*5,0,Math.PI/2,0);add(new THREE.BoxGeometry(13,2,2),panel,-26,-4,side*5)}
+  add(new THREE.SphereGeometry(2.2,12,8),glow(0x72d9ff,1.8),22,-4,0);add(new THREE.BoxGeometry(12,1.4,8),panel,-20,-5,0);
   // Small electro-optical sensor and restrained navigation lights.
   add(new THREE.SphereGeometry(1.7,10,8),nav,24,2,0);
  } else {
@@ -104,7 +105,7 @@ function animate(now=performance.now()){requestAnimationFrame(animate);const dt=
 syncMeshes(players,playerMeshes,false);syncMeshes(npcs,alienMeshes,true);const rockKeep=new Set();for(const a of asteroids){rockKeep.add(a.id);let rock=asteroidMeshes.get(a.id);if(!rock){rock=new THREE.Mesh(new THREE.IcosahedronGeometry(20+Math.random()*12,1),new THREE.MeshStandardMaterial({color:a.ore==="Fe"?0x8b9ba8:a.ore==="Ti"?0x7d9bb4:0x9b80b9,roughness:.9,metalness:.25}));rock.rotation.set(Math.random()*2,Math.random()*2,0);scene.add(rock);asteroidMeshes.set(a.id,rock)}rock.position.copy(pos(a.x,a.y,-8));rock.rotation.y+=.002}for(const [id,rock] of asteroidMeshes)if(!rockKeep.has(id)){scene.remove(rock);rock.geometry.dispose();rock.material.dispose();asteroidMeshes.delete(id)}
 for(let i=shots.length-1;i>=0;i--){shots[i].life--;if(shots[i].life<=0){scene.remove(shots[i].mesh);shots[i].mesh.geometry.dispose();shots[i].mesh.material.dispose();shots.splice(i,1)}}
 const ship=playerMeshes.get(myId);const focus=ship?ship.position:pos(me.x,me.y);camera.position.lerp(new THREE.Vector3(focus.x+0,focus.y+390,focus.z+560),1-Math.pow(.925,dt*60));camera.lookAt(focus.x,focus.y,focus.z-70);
-planet.rotation.y+=.0007*dt*60;ring.rotation.z+=.0005*dt*60;renderer.render(scene,camera);const uiNow=performance.now();if(uiNow-lastUi>=200){hud();renderRadar();lastUi=uiNow}}
+skyMat.uniforms.uTime.value=now*.001;planet.rotation.y+=.0007*dt*60;ring.rotation.z+=.0005*dt*60;renderer.render(scene,camera);const uiNow=performance.now();if(uiNow-lastUi>=200){hud();renderRadar();lastUi=uiNow}}
 animate();
 const joystick=$("touchJoystick"),stick=$("touchStick");if(joystick&&stick){let active=null;const move=e=>{const r=joystick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,max/len);touchMove={x:dx/len*k,y:dy/len*k};stick.style.transform="translate("+touchMove.x*max+"px,"+touchMove.y*max+"px)"};joystick.addEventListener("pointerdown",e=>{active=e.pointerId;joystick.setPointerCapture(active);move(e)});joystick.addEventListener("pointermove",e=>{if(e.pointerId===active)move(e)});const up=e=>{if(e.pointerId!==active)return;active=null;touchMove={x:0,y:0};stick.style.transform="translate(0,0)"};joystick.addEventListener("pointerup",up);joystick.addEventListener("pointercancel",up)}
 
