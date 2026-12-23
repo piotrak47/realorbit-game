@@ -28,7 +28,7 @@ if(m.type==="research"){if(m.kind==="drive"&&p.ores.Fe>=5&&p.ores.Ti>=2){p.ores.
 if(m.type==="chat"){const text=String(m.text||"").replace(/[<>]/g,"").slice(0,120);if(text)broadcast({type:"chat",name:p.name,text});}
 if(m.type==="shoot"){const w=weapons[m.weapon]||weapons.laser,now=Date.now();if(now-p.lastShot<w.cooldown)return;if(w.ammo>=0){if(p.ammo[m.weapon]<=0){send(ws,{type:"notice",text:"Brak amunicji"});return}p.ammo[m.weapon]--}p.lastShot=now;
 const victim=npcs.find(n=>n.id===m.target)||players.get(String(m.target||""));if(!victim||victim===p||victim.faction===p.faction||dist(victim,p)>w.range)return;if(victim.kind!=="alien"&&Math.hypot(p.x-1500,p.y-1000)<260)return;
-victim.hp-=w.damage;broadcast({type:"shot",from:p.id,to:victim.id,weapon:m.weapon});
+victim.hp-=w.damage;broadcast({type:"shot",from:p.id,to:victim.id,weapon:m.weapon,x:p.x,y:p.y,tx:victim.x,ty:victim.y});
 if(victim.hp<=0){if(victim.kind==="alien"){p.credits+=victim.reward;p.exp+=victim.exp;if(p.exp>=p.level*500){p.exp=0;p.level++;send(ws,{type:"notice",text:"Awans! Osiągnięto poziom "+p.level})}npcs=npcs.filter(n=>n.id!==victim.id);cargo.push({id:"cargo-"+(++cargoSeq),x:victim.x,y:victim.y,value:Math.round(victim.reward*.25)});if(npcs.length<18)spawnAlien();broadcast({type:"kill",name:victim.name,by:p.name,reward:victim.reward})}else{victim.hp=100;victim.x=1500;victim.y=1000}}
 }
 if(m.type==="collect"){const i=cargo.findIndex(c=>c.id===m.id&&dist(c,p)<95);if(i>=0){p.credits+=cargo[i].value;cargo.splice(i,1)}}
