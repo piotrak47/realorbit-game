@@ -1,6 +1,6 @@
 const express=require("express"),http=require("http"),WebSocket=require("ws"),path=require("path"),crypto=require("crypto");
-const app=express();app.use(express.static(path.join(__dirname,"public")));
-const server=http.createServer(app),wss=new WebSocket.Server({server}),players=new Map();
+const app=express();app.use(express.static(path.join(__dirname,"public"),{maxAge:"1d",etag:true,lastModified:true,setHeaders(res,file){if(file.endsWith(".html"))res.setHeader("Cache-Control","no-cache")}}));
+const server=http.createServer(app),wss=new WebSocket.Server({server,perMessageDeflate:false,maxPayload:16*1024}),players=new Map();
 const maps={x1:{name:"Strefa 1-1",width:3000,height:2000,planet:[2400,420,190]},x2:{name:"Strefa 2-3",width:3000,height:2000,planet:[600,1450,240]},x3:{name:"Strefa 3-4",width:3000,height:2000,planet:[1500,1000,130]}};
 let activeMap="x1",npcs=[],npcSeq=0,cargo=[],cargoSeq=0,asteroids=[];
 const factions=["EA","MD","VS"],weapons={laser:{damage:10,cooldown:260,range:520,ammo:-1},missile:{damage:32,cooldown:1100,range:700,ammo:30},rocket:{damage:58,cooldown:1700,range:600,ammo:12}};
@@ -36,6 +36,6 @@ if(m.type==="refill"){p.ammo={missile:30,rocket:12};send(ws,{type:"notice",text:
 });
 ws.on("close",()=>{players.delete(id);broadcast({type:"left",id})})
 });
-setInterval(()=>{const now=Date.now();for(const n of npcs){const targets=[...players.values()];if(!targets.length)continue;const t=targets.sort((a,b)=>dist(a,n)-dist(b,n))[0],d=dist(t,n);if(d>145){const a=Math.atan2(t.y-n.y,t.x-n.x);n.angle=a;n.x=clamp(n.x+Math.cos(a)*n.speed*2,30,2970);n.y=clamp(n.y+Math.sin(a)*n.speed*2,30,1970)}else if(now-n.lastShot>1250){n.lastShot=now;t.shield=Math.max(0,t.shield-4);if(t.shield===0)t.hp=Math.max(0,t.hp-n.damage);if(t.hp===0){t.hp=100;t.shield=100;t.x=1500;t.y=1000}broadcast({type:"hit",target:t.id,hp:t.hp,shield:t.shield})}}
-for(const p of players.values()){const i=cargo.findIndex(c=>dist(c,p)<38);if(i>=0){p.credits+=cargo[i].value;cargo.splice(i,1)}}broadcast({type:"state",players:snap(),npcs,cargo,asteroids,map:activeMap})},100);
+let stateTick=0;setInterval(()=>{const now=Date.now(),targets=[...players.values()];for(const n of npcs){if(!targets.length)continue;let t=targets[0],best=dist(t,n);for(let i=1;i<targets.length;i++){const candidate=targets[i],d=dist(candidate,n);if(d<best){best=d;t=candidate}}const d=best;if(d>145){const a=Math.atan2(t.y-n.y,t.x-n.x);n.angle=a;n.x=clamp(n.x+Math.cos(a)*n.speed*2,30,2970);n.y=clamp(n.y+Math.sin(a)*n.speed*2,30,1970)}else if(now-n.lastShot>1250){n.lastShot=now;t.shield=Math.max(0,t.shield-4);if(t.shield===0)t.hp=Math.max(0,t.hp-n.damage);if(t.hp===0){t.hp=100;t.shield=100;t.x=1500;t.y=1000}broadcast({type:"hit",target:t.id,hp:t.hp,shield:t.shield})}}
+for(const p of players.values()){const i=cargo.findIndex(c=>dist(c,p)<38);if(i>=0){p.credits+=cargo[i].value;cargo.splice(i,1)}}if(++stateTick%2===0)broadcast({type:"state",players:snap(),npcs,cargo,asteroids,map:activeMap})},100);
 app.get("/health",(_q,r)=>r.json({ok:true,players:players.size,aliens:npcs.length}));server.listen(process.env.PORT||3000,()=>console.log("REALORBIT 3D orbital MMO running"));
