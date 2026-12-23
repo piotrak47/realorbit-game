@@ -25,38 +25,57 @@ function makeShip(c,alien=false){
  const glow=(color,intensity=1.5)=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,metalness:.35,roughness:.2});
  const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=false;m.receiveShadow=false;g.add(m);return m};
  if(!alien){
-  // F-35-inspired stealth fighter silhouette: broad blended body, clipped delta wings and twin canted tails.
-  const hull=standard(C,.82,.3,.16), panel=standard(0x263b53,.88,.34), edge=standard(0x71879a,.8,.3), canopyMat=glow(0x68c9ed,1.35), nav=glow(0x35dfff,1.5), engineGlow=glow(0x299dff,2.4);
-  // Long faceted fuselage, nose points along +X.
-  const body=add(new THREE.CylinderGeometry(5.2,9.2,62,8,1),hull,0,0,0,0,0,-Math.PI/2);body.scale.set(1,.82,1);
-  add(new THREE.ConeGeometry(5.2,23,8),hull,40,0,0,0,0,-Math.PI/2);
-  add(new THREE.BoxGeometry(34,5.5,15),hull,-5,1,0);add(new THREE.BoxGeometry(25,2.2,18),panel,-8,4,0);add(new THREE.BoxGeometry(28,2.2,12),edge,-10,-4,0);
-  for(const side of [-1,1]){add(new THREE.BoxGeometry(38,2.2,2.2),edge,-2,-1,side*8,0,0,-.08);add(new THREE.BoxGeometry(18,1.1,2),panel,5,-3,side*7);add(new THREE.BoxGeometry(10,1,1.2),nav,18,0,side*4)}
-  add(new THREE.BoxGeometry(12,2.2,8),panel,-18,5,0);add(new THREE.BoxGeometry(7,1.2,10),edge,-24,2,0);
-  // Wide, sharply swept clipped-delta wings; mirrored port and starboard.
-  const wing=new THREE.Shape();
-  wing.moveTo(20,-5);wing.lineTo(7,-8);wing.lineTo(-29,-25);wing.lineTo(-23,-4);wing.lineTo(-31,20);wing.lineTo(-10,14);wing.lineTo(13,7);wing.closePath();
-  const wingGeo=new THREE.ExtrudeGeometry(wing,{depth:2.4,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.7,bevelThickness:.5});
+  // GOLIATH BATTLECRUISER — silhouette based on the user's reference:
+  // two tall swept crescent blades, narrow central spine and red side armor.
+  const hull=standard(0x8995a0,.9,.27,.12),silver=standard(0xc3cbd1,.88,.24,.1),dark=standard(0x202832,.92,.3,.08),black=standard(0x090f17,.75,.32),red=standard(0x8d2834,.72,.3,.18),redGlow=glow(0xff563e,1.15),glass=glow(0x8bd8ed,1.25),thruster=glow(0x7bdcff,2.1);
+  // Long central armored keel; the pointed bow faces +X.
+  add(new THREE.ConeGeometry(5.2,76,8),hull,7,0,0,0,0,-Math.PI/2);
+  add(new THREE.CylinderGeometry(4.4,6.2,43,8),dark,-5,0,0,0,0,-Math.PI/2);
+  add(new THREE.BoxGeometry(15,5,8),silver,-5,2,0);
+  add(new THREE.BoxGeometry(24,3,5),dark,-16,1,0);
+  // Raised command spine and narrow blue cockpit.
+  add(new THREE.BoxGeometry(8,15,7),silver,5,5,0);
+  add(new THREE.ConeGeometry(3.2,17,7),glass,13,9,0,0,0,-Math.PI/2);
+  add(new THREE.BoxGeometry(4,8,4),dark,-9,7,0);
+  // Paired crescent-shaped outer blades. Shape coordinates are forward X / lateral Y.
+  const bladeShape=new THREE.Shape();
+  bladeShape.moveTo(-25,5);
+  bladeShape.quadraticCurveTo(-3,12,17,31);
+  bladeShape.quadraticCurveTo(25,39,34,48);
+  bladeShape.quadraticCurveTo(29,29,21,15);
+  bladeShape.quadraticCurveTo(9,-1,-13,-5);
+  bladeShape.quadraticCurveTo(-23,-4,-25,5);
+  const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:3.2,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:1.1,bevelThickness:.7});
   for(const side of [-1,1]){
-   add(wingGeo,hull,-2,-1,side*7,side*Math.PI/2,0,0);
-   // Subtle panel seams and weapon-bay doors, not exposed missiles.
-   add(new THREE.BoxGeometry(29,1,2.1),panel,-13,1,side*18,0,0,-.12);
-   add(new THREE.BoxGeometry(19,.8,1.2),edge,-7,2.5,side*14,0,0,-.18);
-   add(new THREE.BoxGeometry(12,1.1,2.2),nav,5,.8,side*12);
-   // Outward-canted twin vertical stabilizers at the rear.
-   const tail=add(new THREE.BoxGeometry(19,13,2.2),panel,-22,7,side*8,0,0,side*.38);
-   tail.scale.set(1,1,1);
-   add(new THREE.BoxGeometry(8,1.2,2),edge,-20,13,side*11,0,0,side*.38);
+   const blade=add(bladeGeo,hull,-2,-1,side*0,Math.PI/2,0,0);
+   blade.scale.z=side;
+   // Inner silver cutting edge follows the hooked crescent.
+   const edgeCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-26,-1,side*5),new THREE.Vector3(-7,-1,side*8),
+    new THREE.Vector3(12,-1,side*19),new THREE.Vector3(25,-1,side*34),
+    new THREE.Vector3(34,-1,side*48)
+   ]);
+   add(new THREE.TubeGeometry(edgeCurve,22,1.25,6,false),silver);
+   // Red heraldic armor plates near the blade roots, echoing the reference art.
+   const pod=add(new THREE.BoxGeometry(13,3,8),red, -12,0,side*13,0,0,side*.18);
+   pod.rotation.x=side*.12;
+   add(new THREE.BoxGeometry(7,1.2,4),redGlow,-14,2,side*15,0,0,side*.18);
+   // Secondary lower swept fins and armored engine nacelles.
+   const fin=add(new THREE.ConeGeometry(7,25,5),dark,-24,-2,side*10,Math.PI/2,0,-Math.PI/2);
+   fin.scale.set(1,.7,1);
+   add(new THREE.BoxGeometry(12,4,7),hull,-25,-2,side*7);
+   add(new THREE.CylinderGeometry(3.1,4.2,13,10),dark,-32,0,side*5,0,0,Math.PI/2);
+   add(new THREE.CylinderGeometry(2.2,2.8,3,10),thruster,-40,0,side*5,0,0,Math.PI/2);
+   add(new THREE.TorusGeometry(3.2,.7,6,16),silver,-38,0,side*5,0,Math.PI/2,0);
+   // Small red running lights on the outer shoulders.
+   add(new THREE.SphereGeometry(1.7,8,6),redGlow,-5,1,side*20);
   }
-  // F-35-like raised canopy with a smooth, dark blue glass finish.
-  const canopy=add(new THREE.SphereGeometry(7,20,12),canopyMat,13,6,0);
-  canopy.scale.set(1.75,.72,.92);
-  add(new THREE.BoxGeometry(11,1.2,1.2),panel,7,10,0);
-  // Twin engine details and rear exhaust.
-  for(const side of [-1,1]){add(new THREE.CylinderGeometry(4.4,5.5,17,12),panel,-29,0,side*5,0,0,Math.PI/2);add(new THREE.CylinderGeometry(2.8,3.8,5,12),engineGlow,-39,0,side*5,0,0,Math.PI/2);add(new THREE.TorusGeometry(4.1,.8,8,20),edge,-38,0,side*5,0,Math.PI/2,0);add(new THREE.BoxGeometry(13,2,2),panel,-26,-4,side*5)}
-  add(new THREE.SphereGeometry(2.2,12,8),glow(0x72d9ff,1.8),22,-4,0);add(new THREE.BoxGeometry(12,1.4,8),panel,-20,-5,0);
-  // Small electro-optical sensor and restrained navigation lights.
-  add(new THREE.SphereGeometry(1.7,10,8),nav,24,2,0);
+  // Layered ventral armor, central weapon housings and rear stabilizer.
+  add(new THREE.BoxGeometry(12,3,13),dark,-19,-5,0);
+  add(new THREE.BoxGeometry(7,2,9),silver,-25,-5,0);
+  add(new THREE.ConeGeometry(4,18,6),hull,-31,-2,0,0,0,-Math.PI/2);
+  add(new THREE.BoxGeometry(5,2,5),red,-28,3,0);
+  add(new THREE.SphereGeometry(2,10,8),glass,18,-2,0);
  } else {
   const skin=standard(C,.48,.42,.3),armor=standard(0x202c42,.76,.3,.2),bio=glow(0x8effd0,1.7),eye=glow(0xff4b8c,2.8);
   // Alien silhouettes combine an armored carapace with an organic core.
