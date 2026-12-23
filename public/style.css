@@ -368,3 +368,44 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradi
 .portal-footer,#gameApp footer{border-color:#34546d!important;color:#7899b2!important}
 .install-app{background:linear-gradient(#3c8dbb,#1b567b)!important;border-color:#70c8f2!important;color:white!important}
 @media(max-width:700px){.portal-banner{height:360px!important}.portal-columns{grid-template-columns:1fr!important}.portal-nav{overflow-x:auto;white-space:nowrap}.portal-nav a{padding:14px 10px!important}#gameApp main{grid-template-columns:1fr!important}.viewport{min-height:360px}}
+
+/* Classic 2008-era space MMO cockpit: top-down map and compact metallic HUD */
+#gameApp{position:fixed;inset:0;z-index:20;background:#020711;color:#c7d9e8;display:flex;flex-direction:column;overflow:hidden;font:11px Tahoma,Arial,sans-serif}
+#gameApp[hidden]{display:none!important}
+#gameApp>header{height:42px;min-height:42px;padding:4px 12px;background:linear-gradient(#263b4e,#101d2a 48%,#07111b);border-bottom:1px solid #45627a;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px #000;z-index:4}
+#gameApp .brand{font-size:20px;line-height:20px}#gameApp .brand small{display:inline;margin:0 0 0 8px;font-size:8px}
+#gameApp .account{display:flex;align-items:center;gap:12px;color:#91b5ce;font-size:10px}
+#gameApp .account b{color:#f0c46e}#gameApp .account button{padding:5px 9px;font-size:9px}
+#toolbar{height:34px;min-height:34px;display:flex;align-items:center;gap:10px;padding:3px 10px;background:linear-gradient(#1b3043,#0b1723);border-bottom:1px solid #36536b;z-index:3}
+#toolbar label{display:flex;align-items:center;gap:5px;color:#9eb8cc;font-size:10px}
+#toolbar input,#toolbar select,#gameApp input{background:#071421;border:1px solid #35516a;color:#d9e8f3;padding:4px;font:10px Tahoma}
+#toolbar button{padding:5px 10px;font-size:9px}#toolbar .ammo-counter{color:#e6c77e;font-size:10px}
+.command-deck{position:absolute;z-index:8;top:82px;left:50%;transform:translateX(-50%);height:28px;display:flex;background:#091725;border:1px solid #35536b;box-shadow:0 3px 12px #000;opacity:.92}
+.command-deck .deck-tab{padding:5px 12px;font-size:9px;background:linear-gradient(#29445b,#0d1b29);border:0;border-right:1px solid #35536b;box-shadow:none}
+.command-deck .deck-tab.active{background:linear-gradient(#59758c,#1c3a52);color:#fff}
+.game-panel{display:none!important;position:absolute;z-index:12;top:115px;left:50%;transform:translateX(-50%);width:min(560px,94vw);max-height:55vh;overflow:auto;background:linear-gradient(145deg,#172e42,#07131f);border:1px solid #55738b;box-shadow:0 8px 30px #000;padding:12px}
+.game-panel.active{display:block!important}.game-panel button{margin:5px}
+#gameApp>main{position:relative;display:flex;flex:1;min-height:0;margin:0;background:#020711;border:0;overflow:hidden}
+#gameApp .viewport{position:relative;flex:1;min-width:0;min-height:0;background:#020711;border:1px solid #263f54;overflow:hidden}
+#game{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#gameApp>main>aside{width:218px;min-width:218px;display:flex;flex-direction:column;gap:7px;padding:7px;background:linear-gradient(#142638,#07111c);border-left:1px solid #39566d;overflow:auto}
+#gameApp .box{border:1px solid #35516a;background:linear-gradient(135deg,#152b3e,#081522);box-shadow:inset 0 1px #45637a;padding:7px}
+#gameApp .box h3{margin:0 0 6px;padding:5px;background:linear-gradient(#36536b,#142b40);border-bottom:1px solid #52738a;color:#e3bd75;font-size:10px;letter-spacing:1px}
+#radar{width:100%;height:auto;max-height:150px;border:1px solid #34516a;background:#030d19}
+#gameApp .box small,#coords{display:block;color:#9bb5c9;margin-top:5px}
+#targetName{color:#e3eaf0;margin:6px 0}#targetBar{display:block;height:4px;background:#d84d61;width:0} .targetHp{height:4px;background:#381c28}
+#gameApp .box button{width:100%;padding:6px;font-size:9px}
+#objects{line-height:1.8;color:#a8c3d7}#objects [data-id]{cursor:pointer;border-bottom:1px solid #1e384d}
+#gameApp .bottom{position:absolute;left:0;right:0;bottom:0;min-height:45px;padding:6px 12px;background:linear-gradient(90deg,rgba(5,15,25,.96),rgba(15,35,51,.9),rgba(5,15,25,.96));border-top:1px solid #45647b;display:flex;align-items:center;justify-content:space-between;gap:15px;z-index:5}
+#shipBars{color:#c8d8e5;white-space:nowrap;font-size:10px}#shipBars b{color:#fff}
+#shipBars i{display:inline-block;width:105px;height:8px;background:#1a2934;border:1px solid #486176;vertical-align:middle;margin:0 8px 0 3px}
+#shipBars i u{display:block;height:100%;width:100%;background:linear-gradient(#80edff,#1681bd);text-decoration:none}
+#shipBars i.shd u{background:linear-gradient(#d5a9ff,#693ac4)}
+#feed{color:#a8c5d9;text-align:right;flex:1}
+#gameApp>footer{height:19px;min-height:19px;padding:3px 8px;background:#07121d;border-top:1px solid #29445a;color:#66869d;font-size:9px;text-align:center}
+.touch-controls{position:absolute;inset:0;pointer-events:none;display:none}.touch-joystick,.touch-actions{pointer-events:auto}
+.touch-joystick{position:absolute;bottom:58px;left:18px;width:105px;height:105px;border:1px solid #6d8ca5;border-radius:50%;background:rgba(20,48,68,.48);display:grid;place-items:center;touch-action:none}
+#touchStick{width:38px;height:38px;border-radius:50%;background:radial-gradient(#9cc6dc,#294d66);border:1px solid #a6c5d9;box-shadow:0 0 12px #3a8bb8}
+.touch-actions{position:absolute;right:18px;bottom:62px;display:flex;gap:8px}.touch-actions button{border-radius:50%;width:62px;height:62px;background:radial-gradient(#9d4552,#3a101d);border:2px solid #bd7180;padding:0}
+@media(max-width:760px){#gameApp>header{height:38px;min-height:38px;padding:3px 6px}#gameApp .brand{font-size:16px}#gameApp .brand small{display:none}#gameApp .account{gap:5px;font-size:8px}#gameApp .account span:nth-of-type(2){display:none}#gameApp .account button{font-size:8px;padding:4px 5px}#toolbar{height:30px;min-height:30px;gap:5px;padding:2px 5px}#toolbar label{font-size:8px}#toolbar label:first-child{display:none}#toolbar select{max-width:100px;font-size:8px;padding:3px}#toolbar button{font-size:8px;padding:4px 6px}.command-deck{top:72px;max-width:98vw;overflow:auto;left:1%;right:1%;transform:none;height:26px}.command-deck .deck-tab{padding:4px 8px;font-size:8px;white-space:nowrap}#gameApp>main>aside{width:118px;min-width:118px;padding:4px;gap:4px}#gameApp .box{padding:4px}#gameApp .box h3{font-size:8px;padding:4px}#radar{max-height:90px}#objects{font-size:9px;line-height:1.5}#gameApp .bottom{min-height:40px;padding:5px;display:block}#shipBars{font-size:8px}#shipBars i{width:55px;margin-right:3px}#feed{font-size:9px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}#gameApp>footer{font-size:7px}.touch-controls{display:block}}
+@media(max-width:480px){#gameApp>main>aside{width:94px;min-width:94px}#gameApp .box h3{letter-spacing:0}#toolbar label:nth-of-type(2){display:none}#toolbar .ammo-counter{display:none}#gameApp .account span:first-of-type{display:none}}
