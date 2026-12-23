@@ -409,3 +409,22 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradi
 .touch-actions{position:absolute;right:18px;bottom:62px;display:flex;gap:8px}.touch-actions button{border-radius:50%;width:62px;height:62px;background:radial-gradient(#9d4552,#3a101d);border:2px solid #bd7180;padding:0}
 @media(max-width:760px){#gameApp>header{height:38px;min-height:38px;padding:3px 6px}#gameApp .brand{font-size:16px}#gameApp .brand small{display:none}#gameApp .account{gap:5px;font-size:8px}#gameApp .account span:nth-of-type(2){display:none}#gameApp .account button{font-size:8px;padding:4px 5px}#toolbar{height:30px;min-height:30px;gap:5px;padding:2px 5px}#toolbar label{font-size:8px}#toolbar label:first-child{display:none}#toolbar select{max-width:100px;font-size:8px;padding:3px}#toolbar button{font-size:8px;padding:4px 6px}.command-deck{top:72px;max-width:98vw;overflow:auto;left:1%;right:1%;transform:none;height:26px}.command-deck .deck-tab{padding:4px 8px;font-size:8px;white-space:nowrap}#gameApp>main>aside{width:118px;min-width:118px;padding:4px;gap:4px}#gameApp .box{padding:4px}#gameApp .box h3{font-size:8px;padding:4px}#radar{max-height:90px}#objects{font-size:9px;line-height:1.5}#gameApp .bottom{min-height:40px;padding:5px;display:block}#shipBars{font-size:8px}#shipBars i{width:55px;margin-right:3px}#feed{font-size:9px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}#gameApp>footer{font-size:7px}.touch-controls{display:block}}
 @media(max-width:480px){#gameApp>main>aside{width:94px;min-width:94px}#gameApp .box h3{letter-spacing:0}#toolbar label:nth-of-type(2){display:none}#toolbar .ammo-counter{display:none}#gameApp .account span:first-of-type{display:none}}
+
+/* Portal / backpage visual pass — classic browser space strategy aesthetic */
+#home{background:radial-gradient(ellipse at 50% 0%,#18344b 0,#060d17 48%,#02060d 100%)}
+#home .portal-width{width:min(1120px,97%)}
+#home .topline{background:linear-gradient(#263b4e,#0a1420);border-color:#42617a}
+#home .portal-shell{background:#07121e;border-color:#38536a;box-shadow:0 0 55px #000,0 0 25px rgba(50,119,164,.16)}
+#home .portal-banner{height:350px;background:radial-gradient(ellipse at 76% 52%,#315f7d 0,#18364f 22%,#0a1a2a 52%,#030912 100%);border-color:#4b6d84}
+#home .banner-planet{width:350px;height:350px;right:95px;top:18px;background:radial-gradient(circle at 30% 25%,#c0d0d5,#56768b 35%,#1d3d59 66%,#06101c 77%);box-shadow:0 0 75px #4c9ac5,inset -45px -30px 75px #020711}
+#home .banner-ring{right:12px;top:145px;width:500px;height:120px;border-width:13px}
+#home .banner-copy{left:52px;top:48px}
+#home .banner-copy h1{font-size:62px;letter-spacing:5px;text-shadow:0 0 18px #65b5e8,0 3px 5px #000}
+#home .portal-nav{background:linear-gradient(#3a5b74,#162e43 55%,#091827);border-color:#53758c}
+#home .portal-columns{background:linear-gradient(120deg,#13283a,#06111d);grid-template-columns:270px 1fr}
+#home .panel{border-color:#3c5b73;background:linear-gradient(135deg,#19344a,#091725 72%);box-shadow:inset 0 1px #486982,0 3px 9px #000}
+#home .panel-title{background:linear-gradient(#49677f,#203d55 55%,#102538);border-color:#55758d;color:#f0c77b}
+#home .login-emblem{border-color:#8baec4;background:radial-gradient(#47708b,#071321);box-shadow:0 0 24px #3982ad,inset 0 0 18px #2b6489}
+#home .company{background:linear-gradient(130deg,#2b4a61,#0a1a29);border-color:#476982}
+#home .portal-footer{border-top:1px solid #34536b;color:#7897ad}
+@media(max-width:700px){#home .portal-banner{height:300px}#home .banner-copy{left:18px;top:32px;width:75%}#home .banner-copy h1{font-size:42px}#home .banner-planet{right:-105px;opacity:.72}#home .banner-ring{right:-180px}#home .portal-columns{grid-template-columns:1fr}}
