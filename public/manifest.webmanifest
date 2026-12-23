@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "REALORBIT — Galactic Battle",
+  "short_name": "REALORBIT",
+  "description": "Kosmiczna gra MMO — pilotuj statek i walcz o galaktykę.",
+  "lang": "pl",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#050a12",
+  "theme_color": "#081523",
+  "icons": [
+    { "src": "/assets/realorbit-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
