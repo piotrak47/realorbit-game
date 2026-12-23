@@ -112,7 +112,35 @@ function getMe(){return players.find(p=>p.id===myId)}
 function target(){return npcs.find(n=>n.id===selected)||players.find(p=>p.id===selected)||asteroids.find(a=>a.id===selected)}
 function setTarget(id){selected=id;socket?.send(JSON.stringify({type:"target",id}));}
 function nextTarget(){const list=[...npcs,...asteroids,...players.filter(p=>p.id!==myId&&p.faction!==me.faction)].sort((a,b)=>dist(a,me)-dist(b,me));if(list.length)setTarget(list[0].id)}
-function fire(){if(!joined||!selected)return;const t=target();if(!t)return;if(t.ore){socket.send(JSON.stringify({type:"mine",target:selected}));return}socket.send(JSON.stringify({type:"shoot",target:selected,weapon:$("weapon").value}));const a=pos(me.x,me.y,14),b=pos(t.x,t.y,10),line=new THREE.BufferGeometry().setFromPoints([a,b]);const beam=new THREE.Line(line,new THREE.LineBasicMaterial({color:$("weapon").value==="rocket"?0xff9b43:0x65eaff}));scene.add(beam);shots.push({mesh:beam,life:12})}
+function fire(){
+ if(!joined||!selected)return;
+ const t=target();if(!t)return;
+ if(t.ore){socket.send(JSON.stringify({type:"mine",target:selected}));return}
+ const weapon=$("weapon").value;
+ socket.send(JSON.stringify({type:"shoot",target:selected,weapon}));
+ const beams=new THREE.Group();
+ const from=pos(me.x,me.y,14),to=pos(t.x,t.y,10);
+ const direction=new THREE.Vector3().subVectors(to,from),length=direction.length();
+ if(length<1)return;
+ const unit=direction.clone().normalize();
+ const side=new THREE.Vector3(-unit.z,0,unit.x).normalize();
+ const muzzleOffsets=[-9,-3,3,9];
+ const isRocket=weapon==="rocket";
+ for(let i=0;i<(isRocket?1:4);i++){
+  const offset=isRocket?0:muzzleOffsets[i];
+  const start=from.clone().addScaledVector(side,offset);
+  const end=to.clone().addScaledVector(side,offset*.28);
+  const vector=new THREE.Vector3().subVectors(end,start),beamLength=vector.length();
+  const center=start.clone().add(end).multiplyScalar(.5);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(isRocket?1.8:3.1,isRocket?1.8:3.1,beamLength,8),new THREE.MeshBasicMaterial({color:isRocket?0xffa04b:0x00ff36,transparent:true,opacity:.96,depthWrite:false,blending:THREE.AdditiveBlending}));
+  beam.position.copy(center);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vector.normalize());beams.add(beam);
+  if(!isRocket){
+   const core=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,beamLength,6),new THREE.MeshBasicMaterial({color:0xcaffd0,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+   core.position.copy(center);core.quaternion.copy(beam.quaternion);beams.add(core);
+  }
+ }
+ scene.add(beams);shots.push({mesh:beams,life:12});
+}
 $("attack").onclick=fire;$("touchFire")?.addEventListener("pointerdown",e=>{e.preventDefault();fire()});$("touchTarget")?.addEventListener("pointerdown",e=>{e.preventDefault();nextTarget()});
 window.addEventListener("keydown",e=>{if([" ","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();keys[e.key.toLowerCase()]=true;if(e.code==="Space")fire()});window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);const keys={};
 function aim(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);const p=new THREE.Vector3();raycaster.ray.intersectPlane(ground,p);return{x:p.x+1500,y:1000-p.z}}
@@ -126,7 +154,7 @@ function resize(){const w=canvas.clientWidth||1200,h=canvas.clientHeight||720;re
 let lastFrame=performance.now();
 function animate(now=performance.now()){if(document.hidden)return;requestAnimationFrame(animate);const dt=Math.min(.05,Math.max(0,(now-lastFrame)/1000));lastFrame=now;const p=getMe();if(p)Object.assign(me,p);if(joined){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(dest){const d=Math.hypot(dest.x-me.x,dest.y-me.y);if(d>14){dx+=(dest.x-me.x)/d;dy+=(dest.y-me.y)/d}else dest=null}dx+=touchMove.x;dy+=touchMove.y;if(dx||dy){const l=Math.hypot(dx,dy);me.x=THREE.MathUtils.clamp(me.x+dx/l*300*dt,20,world.width-20);me.y=THREE.MathUtils.clamp(me.y+dy/l*300*dt,20,world.height-20)}const t=target();if(t)me.angle=Math.atan2(t.y-me.y,t.x-me.x);else if(dest)me.angle=Math.atan2(dest.y-me.y,dest.x-me.x);if(Date.now()-lastMove>55&&socket?.readyState===1){socket.send(JSON.stringify({type:"move",x:me.x,y:me.y,angle:me.angle}));lastMove=Date.now()}}
 if(now-lastWorldSync>=100){syncMeshes(players,playerMeshes,false);syncMeshes(npcs,alienMeshes,true);lastWorldSync=now}interpolateMeshes(playerMeshes,dt);interpolateMeshes(alienMeshes,dt);const rockKeep=new Set();for(const a of asteroids){rockKeep.add(a.id);let rock=asteroidMeshes.get(a.id);if(!rock){rock=new THREE.Mesh(new THREE.IcosahedronGeometry(20+Math.random()*12,1),new THREE.MeshStandardMaterial({color:a.ore==="Fe"?0x8b9ba8:a.ore==="Ti"?0x7d9bb4:0x9b80b9,roughness:.9,metalness:.25}));rock.rotation.set(Math.random()*2,Math.random()*2,0);scene.add(rock);asteroidMeshes.set(a.id,rock)}rock.position.copy(pos(a.x,a.y,-8));rock.rotation.y+=.002}for(const [id,rock] of asteroidMeshes)if(!rockKeep.has(id)){scene.remove(rock);rock.geometry.dispose();rock.material.dispose();asteroidMeshes.delete(id)}
-for(let i=shots.length-1;i>=0;i--){shots[i].life--;if(shots[i].life<=0){scene.remove(shots[i].mesh);shots[i].mesh.geometry.dispose();shots[i].mesh.material.dispose();shots.splice(i,1)}}
+for(let i=shots.length-1;i>=0;i--){shots[i].life--;if(shots[i].life<=0){scene.remove(shots[i].mesh);disposeObject(shots[i].mesh);shots.splice(i,1)}else{shots[i].mesh.children.forEach(part=>{if(part.material)part.material.opacity=Math.min(1,shots[i].life/5)})}}
 const ship=playerMeshes.get(myId);const focus=ship?ship.position:pos(me.x,me.y);camera.position.lerp(new THREE.Vector3(focus.x+0,focus.y+390,focus.z+560),1-Math.pow(.925,dt*60));camera.lookAt(focus.x,focus.y,focus.z-70);
 planet.rotation.y+=.0007*dt*60;ring.rotation.z+=.0005*dt*60;renderer.render(scene,camera);const uiNow=performance.now();if(uiNow-lastUi>=200){hud();renderRadar();lastUi=uiNow}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){lastFrame=performance.now();requestAnimationFrame(animate)}});
