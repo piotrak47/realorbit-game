@@ -322,3 +322,49 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 @media(max-width:850px){.portal-banner{height:360px}.banner-planet{right:-70px}.banner-ship{right:60px}.portal-columns{grid-template-columns:1fr}.left-column{display:grid;grid-template-columns:1fr 1fr}#gameApp main{grid-template-columns:1fr}}
 @media(max-width:560px){.portal-banner{height:350px}.banner-copy{left:5%;top:36px;width:92%}.banner-copy h1{font-size:46px}.banner-copy p{max-width:275px}.banner-planet{width:230px;height:230px;right:-90px;top:150px}.banner-ring{display:none}.banner-ship{right:15px;top:240px;width:95px;opacity:.7}.portal-nav{overflow:auto;white-space:nowrap}.portal-nav a{padding:15px 11px}.left-column{display:flex}.intro-body{grid-template-columns:1fr}.intro-image{height:110px}.company-grid{grid-template-columns:1fr}#gameApp>header{height:auto;min-height:58px;flex-wrap:wrap}.account{flex-wrap:wrap;justify-content:flex-end}#toolbar{gap:6px}#toolbar label{font-size:8px}.command-deck{overflow-x:auto;white-space:nowrap}.deck-tab{padding:10px 11px;font-size:8px}#gameApp main{padding:7px}.viewport{min-height:350px}#game{height:58vh;min-height:350px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* REALORBIT classic DarkOrbit-inspired complete UI skin */
+:root{--do-panel:#101e2c;--do-panel-hi:#1d3850;--do-border:#426783;--do-blue:#2b83bd;--do-cyan:#73d8ff;--do-gold:#e9bb62;--do-text:#c8dbea}
+html,body{background:#020711!important;color:var(--do-text)!important;font:12px Tahoma,Arial,sans-serif!important}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 20%,#12314b 0,#071525 42%,#01040a 100%)}
+.home{background:transparent!important}
+.topline{background:linear-gradient(#243c52,#0b1929 65%,#050c16)!important;border-bottom:1px solid #52718b!important}
+.portal-shell{background:#071321!important;border:1px solid #385b76!important;box-shadow:0 0 45px #000!important}
+.portal-banner{height:410px!important;background:radial-gradient(ellipse at 72% 45%,#4c7e98 0,#1d4967 24%,#0a1e32 57%,#030914 85%)!important;border-color:#527a96!important}
+.portal-banner:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#030914 0%,#030914dd 28%,#03091444 68%,transparent),linear-gradient(0deg,#071321,transparent 35%);pointer-events:none}
+.banner-planet{background:radial-gradient(circle at 30% 25%,#d4e4e9,#6b9db2 32%,#244c68 67%,#071321 80%)!important;box-shadow:0 0 85px #62caff99,inset -60px -30px 75px #01060d!important}
+.banner-ring{border-color:#b4d7e9!important;box-shadow:0 0 20px #6ccfff!important}
+.banner-copy h1{color:#f3f8fc!important;text-shadow:0 2px 4px #000,0 0 20px #5bbfff!important}
+.banner-copy h1 span,.brand>span:not(.brand-mark){color:#eabb62!important}
+.banner-kicker{color:#7bd8ff!important}.banner-copy h2{color:#d1e8f7!important}.banner-copy p{color:#aac2d5!important}
+.portal-nav{background:linear-gradient(#24435c,#10273b 60%,#091827)!important;border-color:#476b85!important}
+.portal-nav a{color:#b4ccdd!important;border-color:#35536b!important}
+.portal-nav a.active,.portal-nav a:hover{background:linear-gradient(#36739b,#173c59)!important;color:#fff!important}
+.panel,#gameApp .box{background:linear-gradient(145deg,#19344b,#0a1929 75%)!important;border:1px solid #3c607b!important;border-radius:2px!important;box-shadow:inset 0 1px #ffffff18,0 3px 12px #0009!important}
+.panel-title,#gameApp .box h3{background:linear-gradient(#315976,#18364f 60%,#10273b)!important;border-bottom:1px solid #52748d!important;color:#d4eafa!important;text-shadow:0 1px #000!important;letter-spacing:1.2px!important}
+.login-emblem{background:radial-gradient(circle,#357da1,#0b1c2d 72%)!important;border:2px solid #78b8d7!important;box-shadow:0 0 26px #4dbfff66!important}
+.gold-button,button.gold-button{background:linear-gradient(#f4d58c,#c18b3e 52%,#71471c)!important;border:1px solid #ffe2a0!important;color:#201707!important;text-shadow:0 1px #fff2!important;border-radius:2px!important}
+.blue-button,#gameApp button{background:linear-gradient(#3c8dbb,#1b567b 55%,#10334f)!important;border:1px solid #70c8f2!important;color:#effaff!important;border-radius:2px!important;box-shadow:inset 0 1px #fff4,0 2px 5px #0009!important}
+.news-item,.company{border-color:#2d4d67!important}.news-item b{color:#edc36e!important}
+.company{background:linear-gradient(145deg,#1b3b55,#0a1928)!important}
+.company:hover{border-color:#77d6ff!important;box-shadow:0 0 16px #54bfff44!important}
+#gameApp{background:#030b17!important;color:#c7dceb!important;font-family:Tahoma,Arial,sans-serif!important}
+#gameApp>header,#toolbar{background:linear-gradient(#203d55,#0b1d30 70%,#071321)!important;border-color:#426783!important}
+#toolbar input,#toolbar select,.chat-compose input{background:#061525!important;border:1px solid #456985!important;color:#e0f0fa!important;border-radius:2px!important}
+.account>span{background:linear-gradient(#23445e,#0d2135)!important;border:1px solid #426783!important}
+.command-deck{background:linear-gradient(#1b3b55,#0a1c2e)!important;border-color:#426783!important}
+.deck-tab{color:#9dbbd0!important}.deck-tab.active,.deck-tab:hover{background:linear-gradient(#397da5,#174365)!important;color:#fff!important;border-color:#70c8ed!important}
+.game-panel{background:linear-gradient(#18344b,#091a2b)!important;border-color:#3e6079!important;color:#b5ccdc!important}
+.game-panel b,.panel-heading{color:#efc56f!important}
+.inventory-grid>div{background:#0b2032!important;border:1px solid #365a75!important;color:#b5ccdc!important}
+.viewport{border:2px solid #466d88!important;box-shadow:0 0 0 2px #071321,0 8px 26px #000!important}
+.bottom{background:linear-gradient(#193851,#091a2b)!important;border-top:1px solid #547792!important;color:#c0d8e8!important}
+#gameApp i{background:#132d43!important;border:1px solid #426783!important}
+#gameApp i u{background:linear-gradient(90deg,#218bc9,#7bdcff)!important}
+#gameApp .shd u{background:linear-gradient(90deg,#276bb8,#8ccfff)!important}
+#chatLog{background:#061626!important;border:1px solid #385d79!important}
+#targetName{color:#e5f3fc!important}.targetHp{background:#283d50!important}
+.portal-footer,#gameApp footer{border-color:#34546d!important;color:#7899b2!important}
+.install-app{background:linear-gradient(#3c8dbb,#1b567b)!important;border-color:#70c8f2!important;color:white!important}
+@media(max-width:700px){.portal-banner{height:360px!important}.portal-columns{grid-template-columns:1fr!important}.portal-nav{overflow-x:auto;white-space:nowrap}.portal-nav a{padding:14px 10px!important}#gameApp main{grid-template-columns:1fr!important}.viewport{min-height:360px}}
