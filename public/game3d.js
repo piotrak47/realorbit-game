@@ -1,85 +1,33 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-
-const $=id=>document.getElementById(id),canvas=$("game"),radar=$("radar"),rctx=radar.getContext("2d");
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth||1200,canvas.clientHeight||720,false);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x020817);scene.fog=new THREE.FogExp2(0x020817,.00048);
-const camera=new THREE.PerspectiveCamera(58,1,1,9000);
-scene.add(new THREE.HemisphereLight(0x9fcfff,0x10182d,2.1));
-const sun=new THREE.DirectionalLight(0xffffff,2.5);sun.position.set(-900,1400,600);sun.castShadow=true;scene.add(sun);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(3400,2400),new THREE.MeshStandardMaterial({color:0x07172a,roughness:1,metalness:.1}));floor.rotation.x=-Math.PI/2;floor.position.y=-55;scene.add(floor);
-const grid=new THREE.GridHelper(3400,68,0x153b5c,0x0b233b);grid.position.y=-53;scene.add(grid);
-const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<1800;i++)starPos.push((Math.random()-.5)*6000,Math.random()*1800+100,(Math.random()-.5)*4200);starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xb8dcff,size:3,sizeAttenuation:true})));
+/* REALORBIT — 2D sprite engine. Canvas 2D, no WebGL/Three.js dependency. */
+const $=id=>document.getElementById(id),canvas=$("game"),ctx=canvas.getContext("2d"),radar=$("radar"),rctx=radar.getContext("2d");
 const world={width:3000,height:2000};let socket,myId=null,players=[],npcs=[],cargo=[],asteroids=[],joined=false,selected=null,lastMove=0,dest=null,shots=[],touchMove={x:0,y:0};
 let me={x:1500,y:1000,angle:0,hp:100,shield:100,credits:0,exp:0,level:1,faction:"EA",name:"Pilot",fuel:100,ores:{Fe:0,Ti:0,Kr:0},reputation:0,modules:0,cargoUsed:0};
-const color=f=>f==="EA"?0x49baff:f==="MD"?0xff5868:0x69e68c,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const playerMeshes=new Map(),alienMeshes=new Map(),cargoMeshes=new Map(),asteroidMeshes=new Map(),shotMeshes=[];
-const mat=(c,metal=.65)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:.32,emissive:c,emissiveIntensity:.13});
-function makeShip(c,alien=false){
- const g=new THREE.Group(), C=new THREE.Color(c);
- const standard=(color,metalness=.7,roughness=.28,emissive=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive:color,emissiveIntensity:emissive});
- const glow=(color,intensity=1.5)=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,metalness:.35,roughness:.2});
- const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
- if(!alien){
-  // F-35-inspired stealth fighter silhouette: broad blended body, clipped delta wings and twin canted tails.
-  const hull=standard(C,.82,.3,.16), panel=standard(0x263b53,.88,.34), edge=standard(0x71879a,.8,.3), canopyMat=glow(0x68c9ed,1.35), nav=glow(0x35dfff,1.5), engineGlow=glow(0x299dff,2.4);
-  // Long faceted fuselage, nose points along +X.
-  const body=add(new THREE.CylinderGeometry(5.2,9.2,62,8,1),hull,0,0,0,0,0,-Math.PI/2);
-  body.scale.set(1,.82,1);
-  add(new THREE.ConeGeometry(5.2,23,8),hull,40,0,0,0,0,-Math.PI/2);
-  add(new THREE.BoxGeometry(28,5,17),hull,-7,1,0);
-  add(new THREE.BoxGeometry(22,2.2,20),panel,-8,4,0);
-  // Wide, sharply swept clipped-delta wings; mirrored port and starboard.
-  const wing=new THREE.Shape();
-  wing.moveTo(20,-5);wing.lineTo(7,-8);wing.lineTo(-29,-25);wing.lineTo(-23,-4);wing.lineTo(-31,20);wing.lineTo(-10,14);wing.lineTo(13,7);wing.closePath();
-  const wingGeo=new THREE.ExtrudeGeometry(wing,{depth:2.4,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.7,bevelThickness:.5});
-  for(const side of [-1,1]){
-   add(wingGeo,hull,-2,-1,side*7,side*Math.PI/2,0,0);
-   // Subtle panel seams and weapon-bay doors, not exposed missiles.
-   add(new THREE.BoxGeometry(29,1,2.1),panel,-13,1,side*18,0,0,-.12);
-   add(new THREE.BoxGeometry(19,.8,1.2),edge,-7,2.5,side*14,0,0,-.18);
-   add(new THREE.BoxGeometry(12,1.1,2.2),nav,5,.8,side*12);
-   // Outward-canted twin vertical stabilizers at the rear.
-   const tail=add(new THREE.BoxGeometry(19,13,2.2),panel,-22,7,side*8,0,0,side*.38);
-   tail.scale.set(1,1,1);
-   add(new THREE.BoxGeometry(8,1.2,2),edge,-20,13,side*11,0,0,side*.38);
-  }
-  // F-35-like raised canopy with a smooth, dark blue glass finish.
-  const canopy=add(new THREE.SphereGeometry(7,20,12),canopyMat,13,6,0);
-  canopy.scale.set(1.75,.72,.92);
-  add(new THREE.BoxGeometry(11,1.2,1.2),panel,7,10,0);
-  // Twin engine details and rear exhaust.
-  add(new THREE.CylinderGeometry(5.2,6.2,14,12),panel,-30,0,0,0,0,Math.PI/2);
-  add(new THREE.CylinderGeometry(2.4,3.8,5,12),engineGlow,-38,0,0,0,0,Math.PI/2);
-  add(new THREE.BoxGeometry(13,2,2),panel,-26,-4,0);
-  // Small electro-optical sensor and restrained navigation lights.
-  add(new THREE.SphereGeometry(1.7,10,8),nav,24,2,0);
-  add(new THREE.BoxGeometry(3,1.2,1.2),nav,-4,2,sideSafeZ());
- }
-  const skin=standard(C,.48,.42,.3),armor=standard(0x202c42,.76,.3,.2),bio=glow(0x8effd0,1.7),eye=glow(0xff4b8c,2.8);
-  // Alien silhouettes combine an armored carapace with an organic core.
-  const core=add(new THREE.IcosahedronGeometry(14,2),skin,0,0,0);core.scale.set(1.25,.78,1);
-  add(new THREE.SphereGeometry(9,18,12),armor,8,3,0).scale.set(1.25,.75,.9);
-  add(new THREE.SphereGeometry(5,16,10),bio,14,4,0).scale.set(1.1,.65,.7);
-  for(const side of [-1,1]){
-   add(new THREE.SphereGeometry(3.1,12,8),eye,16,7,side*4).scale.set(1.2,.7,.65);
-   const limb=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-3,0,side*7),new THREE.Vector3(-12,5,side*16),new THREE.Vector3(-21,1,side*22),new THREE.Vector3(-27,-4,side*17)]),18,2.4,7,false);
-   add(limb,skin);
-   const blade=add(new THREE.ConeGeometry(3.4,17,7),armor,-21,1,side*17,0,0,Math.PI/2);blade.rotation.z=side*.45;
-   add(new THREE.TorusGeometry(7,1.2,6,24),bio,-4,1,side*10,Math.PI/2,0,0);
-  }
-  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;add(new THREE.ConeGeometry(2.5,13,6),armor,-9,10*Math.cos(a),10*Math.sin(a),0,0,Math.PI/2+a)}
-  add(new THREE.SphereGeometry(4,12,8),glow(0xffb04a,2.1),-13,-3,0);
- }
- g.traverse(o=>{if(o.isMesh){o.geometry.computeVertexNormals();o.castShadow=true}});
- return g;
+const color=f=>f==="EA"?"#49baff":f==="MD"?"#ff5868":"#69e68c",dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),keys={};
+let vw=1200,vh=720,dpr=1,camera={x:1500,y:1000},sprites={};
+function sprite(kind,tint="#6bcfff"){
+ const c=document.createElement("canvas");c.width=128;c.height=128;const x=c.getContext("2d");x.translate(64,64);
+ if(kind==="ship"){
+  x.shadowColor=tint;x.shadowBlur=15;
+  x.fillStyle="#101e30";x.strokeStyle=tint;x.lineWidth=2;
+  x.beginPath();x.moveTo(51,0);x.lineTo(15,-13);x.lineTo(-8,-55);x.lineTo(-18,-28);x.lineTo(-48,-17);x.lineTo(-34,0);x.lineTo(-48,17);x.lineTo(-18,28);x.lineTo(-8,55);x.lineTo(15,13);x.closePath();x.fill();x.stroke();
+  x.shadowBlur=0;x.fillStyle=tint;x.globalAlpha=.55;x.beginPath();x.moveTo(48,0);x.lineTo(-25,-8);x.lineTo(-7,0);x.lineTo(-25,8);x.closePath();x.fill();x.globalAlpha=1;
+  x.fillStyle="#b9edff";x.beginPath();x.ellipse(12,0,17,5,0,0,Math.PI*2);x.fill();
+  x.fillStyle="#238dff";x.shadowColor="#238dff";x.shadowBlur=18;x.beginPath();x.ellipse(-39,0,9,5,0,0,Math.PI*2);x.fill();
+  x.shadowBlur=0;x.strokeStyle="#b2c8d8";x.lineWidth=1;x.beginPath();x.moveTo(-17,-18);x.lineTo(7,-8);x.moveTo(-17,18);x.lineTo(7,8);x.stroke();
+ }else if(kind==="alien"){
+  x.shadowColor="#ff668e";x.shadowBlur=16;x.fillStyle="#263448";x.strokeStyle=tint;x.lineWidth=3;
+  x.beginPath();x.moveTo(34,0);x.lineTo(15,-15);x.lineTo(-12,-27);x.lineTo(-29,-12);x.lineTo(-23,0);x.lineTo(-29,12);x.lineTo(-12,27);x.lineTo(15,15);x.closePath();x.fill();x.stroke();
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;x.beginPath();x.moveTo(Math.cos(a)*18,Math.sin(a)*18);x.lineTo(Math.cos(a)*45,Math.sin(a)*45);x.stroke()}
+  x.fillStyle="#ff4b8c";x.shadowColor="#ff4b8c";x.shadowBlur=18;x.beginPath();x.arc(13,-6,4,0,7);x.arc(13,6,4,0,7);x.fill();
+  x.fillStyle="#9affd5";x.beginPath();x.arc(-3,0,7,0,7);x.fill();x.shadowBlur=0;
+ }else if(kind==="asteroid"){
+  x.fillStyle="#657486";x.strokeStyle="#a9bdca";x.lineWidth=2;x.beginPath();for(let i=0;i<11;i++){const a=i*Math.PI*2/11,r=30+(i%3)*5;i?x.lineTo(Math.cos(a)*r,Math.sin(a)*r):x.moveTo(Math.cos(a)*r,Math.sin(a)*r)}x.closePath();x.fill();x.stroke();x.fillStyle="#34485c";x.beginPath();x.arc(-8,-7,8,0,7);x.arc(12,9,6,0,7);x.fill();
+ }else if(kind==="cargo"){x.fillStyle="#ffc96b";x.shadowColor="#ffc96b";x.shadowBlur=15;x.rotate(Math.PI/4);x.fillRect(-12,-12,24,24);x.strokeStyle="#fff0bd";x.strokeRect(-12,-12,24,24)}
+ return c;
 }
-const planet=new THREE.Mesh(new THREE.SphereGeometry(210,48,32),new THREE.MeshStandardMaterial({color:0x315d82,roughness:.85,metalness:.08}));planet.position.set(900,-5,-650);scene.add(planet);const ring=new THREE.Mesh(new THREE.TorusGeometry(290,8,8,100),new THREE.MeshStandardMaterial({color:0x7895aa,metalness:.8,roughness:.3}));ring.position.copy(planet.position);ring.rotation.x=1.25;scene.add(ring);
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-function pos(x,y,height=0){return new THREE.Vector3(x-1500,height,1000-y)}
-function addEntity(map,id,mesh){if(!map.has(id)){scene.add(mesh);map.set(id,mesh)}return map.get(id)}
+function getSprite(kind,tint){const k=kind+":"+tint;if(!sprites[k])sprites[k]=sprite(kind,tint);return sprites[k]}
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);vw=Math.max(320,r.width);vh=Math.max(300,r.height);canvas.width=Math.round(vw*dpr);canvas.height=Math.round(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+new ResizeObserver(resize).observe(canvas);resize();
 function connect(){const proto=location.protocol==="https:"?"wss:":"ws:";socket=new WebSocket(proto+"//"+location.host);socket.onopen=()=>$("status").textContent="POŁĄCZONO Z GALAKTYKĄ";socket.onclose=()=>$("status").textContent="ROZŁĄCZONO";socket.onerror=()=>$("status").textContent="BŁĄD POŁĄCZENIA";socket.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==="welcome"){myId=m.id;world=m.world;players=m.players||[];npcs=m.npcs||[];cargo=m.cargo||[];asteroids=m.asteroids||[]}if(m.type==="identified"){joined=true;me.name=m.name;me.faction=m.faction;$("pilotName").textContent=m.name}if(m.type==="state"){players=m.players||[];npcs=m.npcs||[];cargo=m.cargo||[];asteroids=m.asteroids||[]}if(m.type==="hit"&&m.target===myId){me.hp=m.hp;me.shield=m.shield??me.shield}if(m.type==="target")selected=m.id;if(m.type==="chat"){$("chatLog").innerHTML+="<br><b>"+m.name+":</b> "+m.text;$("chatLog").scrollTop=$("chatLog").scrollHeight}if(m.type==="notice"||m.type==="kill")$("feed").textContent=m.text||("Zniszczono "+m.name+" · nagroda "+m.reward+" CR");if(m.type==="map"){world=m.world;npcs=m.npcs||[];cargo=m.cargo||[];asteroids=m.asteroids||[]}}}
 connect();
 $("join").onclick=()=>{if(socket?.readyState!==1){$("feed").textContent="Serwer niedostępny";return}socket.send(JSON.stringify({type:"identify",name:$("pilot").value,faction:$("faction").value}))};
@@ -87,27 +35,27 @@ $("mapSelect").onchange=e=>{if(joined)socket.send(JSON.stringify({type:"map",map
 $("refill").onclick=()=>socket?.send(JSON.stringify({type:"refill"}));
 function getMe(){return players.find(p=>p.id===myId)}
 function target(){return npcs.find(n=>n.id===selected)||players.find(p=>p.id===selected)||asteroids.find(a=>a.id===selected)}
-function setTarget(id){selected=id;socket?.send(JSON.stringify({type:"target",id}));}
+function setTarget(id){selected=id;socket?.send(JSON.stringify({type:"target",id}))}
 function nextTarget(){const list=[...npcs,...asteroids,...players.filter(p=>p.id!==myId&&p.faction!==me.faction)].sort((a,b)=>dist(a,me)-dist(b,me));if(list.length)setTarget(list[0].id)}
-function fire(){if(!joined||!selected)return;const t=target();if(!t)return;if(t.ore){socket.send(JSON.stringify({type:"mine",target:selected}));return}socket.send(JSON.stringify({type:"shoot",target:selected,weapon:$("weapon").value}));const a=pos(me.x,me.y,14),b=pos(t.x,t.y,10),line=new THREE.BufferGeometry().setFromPoints([a,b]);const beam=new THREE.Line(line,new THREE.LineBasicMaterial({color:$("weapon").value==="rocket"?0xff9b43:0x65eaff}));scene.add(beam);shots.push({mesh:beam,life:12})}
+function fire(){if(!joined||!selected)return;const t=target();if(!t)return;if(t.ore){socket.send(JSON.stringify({type:"mine",target:selected}));return}socket.send(JSON.stringify({type:"shoot",target:selected,weapon:$("weapon").value}));shots.push({x:me.x,y:me.y,tx:t.x,ty:t.y,life:18,color:$("weapon").value==="rocket"?"#ff9b43":"#65eaff"})}
 $("attack").onclick=fire;$("touchFire")?.addEventListener("pointerdown",e=>{e.preventDefault();fire()});$("touchTarget")?.addEventListener("pointerdown",e=>{e.preventDefault();nextTarget()});
-window.addEventListener("keydown",e=>{if([" ","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();keys[e.key.toLowerCase()]=true;if(e.code==="Space")fire()});window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);const keys={};
-function aim(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);const p=new THREE.Vector3();raycaster.ray.intersectPlane(ground,p);return{x:p.x+1500,y:1000-p.z}}
-canvas.addEventListener("pointerdown",e=>{if(e.target.closest?.(".touch-controls"))return;const q=aim(e);let hit=[...npcs,...asteroids,...players.filter(p=>p.id!==myId)].find(o=>dist(o,q)<65);if(hit)setTarget(hit.id);else if(joined)dest=q});
+window.addEventListener("keydown",e=>{if([" ","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();keys[e.key.toLowerCase()]=true;if(e.code==="Space")fire()});window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+function screenToWorld(e){const r=canvas.getBoundingClientRect();return{x:camera.x+(e.clientX-r.left-vw/2),y:camera.y+(e.clientY-r.top-vh/2)}}
+canvas.addEventListener("pointerdown",e=>{if(e.target.closest?.(".touch-controls"))return;const q=screenToWorld(e);let hit=[...npcs,...asteroids,...players.filter(p=>p.id!==myId)].find(o=>Math.hypot(o.x-q.x,o.y-q.y)<55);if(hit)setTarget(hit.id);else if(joined)dest={x:q.x,y:q.y}});
 canvas.addEventListener("dblclick",nextTarget);
-function syncMeshes(list,map,alien){const keep=new Set();for(const o of list){keep.add(o.id);const m=addEntity(map,o.id,makeShip(alien?o.color:color(o.faction),alien));const p=pos(o.x,o.y,alien?10:0);m.position.lerp(p,.45);m.rotation.y=-(o.angle||0);if(o.id===selected){m.scale.setScalar(1.25)}else m.scale.setScalar(1);if(alien){m.userData.hp=o.hp;m.userData.maxHp=o.maxHp}}for(const [id,m] of map)if(!keep.has(id)){scene.remove(m);map.delete(id)}}
+function drawBackground(){ctx.fillStyle="#020817";ctx.fillRect(0,0,vw,vh);for(let i=0;i<190;i++){const x=((i*197.3)%world.width-camera.x+world.width*4)%world.width,y=((i*113.7)%world.height-camera.y+world.height*4)%world.height;const sx=x/world.width*vw,sy=y/world.height*vh;ctx.globalAlpha=.25+(i%5)*.12;ctx.fillStyle=i%7===0?"#8bdcff":"#d9edff";ctx.fillRect((sx-camera.x%vw+vw)%vw,(sy-camera.y%vh+vh)%vh,i%9===0?2:1,i%9===0?2:1)}ctx.globalAlpha=1;
+ const px=vw*.78-(camera.x%world.width)*.025,py=vh*.22-(camera.y%world.height)*.02;const grad=ctx.createRadialGradient(px-35,py-35,5,px,py,95);grad.addColorStop(0,"#a4d8ee");grad.addColorStop(.45,"#376c9c");grad.addColorStop(1,"#12233d");ctx.fillStyle=grad;ctx.beginPath();ctx.arc(px,py,72,0,7);ctx.fill();ctx.strokeStyle="#80b4d2";ctx.globalAlpha=.35;ctx.beginPath();ctx.ellipse(px,py,112,29,-.25,0,7);ctx.stroke();ctx.globalAlpha=1;
+}
+function drawObject(o,kind,tint="#fff",size=1){const x=vw/2+(o.x-camera.x),y=vh/2+(o.y-camera.y);if(x<-100||y<-100||x>vw+100||y>vh+100)return;ctx.save();ctx.translate(x,y);ctx.rotate(kind==="ship"?(o.angle||0):0);const im=getSprite(kind,tint);ctx.drawImage(im,-32*size,-32*size,64*size,64*size);ctx.restore();if(o.id===selected){ctx.strokeStyle="#ffe08a";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,39*size,0,7);ctx.stroke();ctx.fillStyle="#ffe08a";ctx.font="11px Arial";ctx.textAlign="center";ctx.fillText(o.name||"CEL",x,y-45*size)}}
 function renderRadar(){rctx.fillStyle="#020a16";rctx.fillRect(0,0,210,150);rctx.strokeStyle="#1d3852";for(let x=0;x<210;x+=35){rctx.beginPath();rctx.moveTo(x,0);rctx.lineTo(x,150);rctx.stroke()}for(let y=0;y<150;y+=30){rctx.beginPath();rctx.moveTo(0,y);rctx.lineTo(210,y);rctx.stroke()}const dot=(o,c)=>{rctx.fillStyle=c;rctx.beginPath();rctx.arc(o.x/world.width*210,o.y/world.height*150,2.7,0,7);rctx.fill()};npcs.forEach(n=>dot(n,"#ed6a72"));asteroids.forEach(a=>dot(a,"#e8c77b"));players.forEach(p=>dot(p,p.id===myId?"#fff":"#5bbcff"));dot(me,"#fff")}
 function hud(){const t=target();$("hp").textContent=Math.round(me.hp);$("shield").textContent=Math.round(me.shield??100);$("hpBar").style.width=Math.max(0,me.hp)+"%";$("shieldBar").style.width=Math.max(0,me.shield??100)+"%";$("credits").textContent=me.credits||0;$("fuelValue").textContent=Math.round(me.fuel??100)+" / 100";$("oreValue").textContent=(me.ores?.Fe||0)+" Fe · "+(me.ores?.Ti||0)+" Ti · "+(me.ores?.Kr||0)+" Kr";$("repValue").textContent=me.reputation||0;$("zoneValue").textContent=Math.hypot(me.x-1500,me.y-1000)<260?"SAFE ZONE":"SPACE ZONE";$("pilotStatus").textContent=joined?"ONLINE":"OFFLINE";$("invFe").textContent=me.ores?.Fe||0;$("invTi").textContent=me.ores?.Ti||0;$("invKr").textContent=me.ores?.Kr||0;$("invAmmo").textContent="∞ / "+(me.ammo?.missile||0)+" / "+(me.ammo?.rocket||0);$("invModules").textContent=me.modules||0;$("invCargo").textContent=(me.cargoUsed||0)+" / 100";$("hullValue").textContent=Math.round(me.hp);$("shieldValue").textContent=Math.round(me.shield??100);$("exp").textContent=me.exp||0;$("level").textContent=me.level||1;$("coords").textContent="X: "+Math.round(me.x)+" Y: "+Math.round(me.y);$("targetName").textContent=t?t.name+" · HP "+Math.round(t.hp??100):"Brak celu";$("targetBar").style.width=t?.maxHp?Math.max(0,t.hp/t.maxHp*100)+"%":"0%";$("objects").innerHTML=[...npcs].sort((a,b)=>dist(a,me)-dist(b,me)).slice(0,6).map(n=>'<div data-id="'+n.id+'">◈ '+n.name+' · '+Math.round(dist(n,me))+' m</div>').join("")||"Brak obcych w pobliżu";$("objects").querySelectorAll("[data-id]").forEach(el=>el.onclick=()=>setTarget(el.dataset.id))}
-function resize(){const w=canvas.clientWidth||1200,h=canvas.clientHeight||720;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
-function animate(){requestAnimationFrame(animate);const p=getMe();if(p)Object.assign(me,p);if(joined){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(dest){const d=Math.hypot(dest.x-me.x,dest.y-me.y);if(d>14){dx+=(dest.x-me.x)/d;dy+=(dest.y-me.y)/d}else dest=null}dx+=touchMove.x;dy+=touchMove.y;if(dx||dy){const l=Math.hypot(dx,dy);me.x=THREE.MathUtils.clamp(me.x+dx/l*5,20,world.width-20);me.y=THREE.MathUtils.clamp(me.y+dy/l*5,20,world.height-20)}const t=target();if(t)me.angle=Math.atan2(t.y-me.y,t.x-me.x);else if(dest)me.angle=Math.atan2(dest.y-me.y,dest.x-me.x);if(Date.now()-lastMove>55&&socket?.readyState===1){socket.send(JSON.stringify({type:"move",x:me.x,y:me.y,angle:me.angle}));lastMove=Date.now()}}
-syncMeshes(players,playerMeshes,false);syncMeshes(npcs,alienMeshes,true);const rockKeep=new Set();for(const a of asteroids){rockKeep.add(a.id);let rock=asteroidMeshes.get(a.id);if(!rock){rock=new THREE.Mesh(new THREE.IcosahedronGeometry(20+Math.random()*12,1),new THREE.MeshStandardMaterial({color:a.ore==="Fe"?0x8b9ba8:a.ore==="Ti"?0x7d9bb4:0x9b80b9,roughness:.9,metalness:.25}));rock.rotation.set(Math.random()*2,Math.random()*2,0);scene.add(rock);asteroidMeshes.set(a.id,rock)}rock.position.copy(pos(a.x,a.y,-8));rock.rotation.y+=.002}for(const [id,rock] of asteroidMeshes)if(!rockKeep.has(id)){scene.remove(rock);asteroidMeshes.delete(id)}
-for(const s of shots)s.life--;for(let i=shots.length-1;i>=0;i--)if(shots[i].life<=0){scene.remove(shots[i].mesh);shots.splice(i,1)}
-const ship=playerMeshes.get(myId);const focus=ship?ship.position:pos(me.x,me.y);camera.position.lerp(new THREE.Vector3(focus.x+0,focus.y+390,focus.z+560),.075);camera.lookAt(focus.x,focus.y,focus.z-70);
-planet.rotation.y+=.0007;ring.rotation.z+=.0005;renderer.render(scene,camera);hud();renderRadar()}
+function draw(){drawBackground();for(const a of asteroids)drawObject(a,"asteroid",a.ore==="Fe"?"#b8c8d5":a.ore==="Ti"?"#8db6ce":"#c69ce0",.8);for(const c of cargo)drawObject(c,"cargo");for(const n of npcs)drawObject(n,"alien",n.color||"#d46cde",.95);for(const p of players)drawObject(p,"ship",color(p.faction),1);drawObject(me,"ship",color(me.faction),1.12);
+ for(const s of shots){const x1=vw/2+s.x-camera.x,y1=vh/2+s.y-camera.y,x2=vw/2+s.tx-camera.x,y2=vh/2+s.ty-camera.y;ctx.strokeStyle=s.color;ctx.shadowColor=s.color;ctx.shadowBlur=12;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.shadowBlur=0}
+ ctx.fillStyle="#9bc5df";ctx.font="10px Arial";ctx.fillText("REALORBIT · 2D SPRITE ENGINE",14,20);ctx.fillStyle="#4b9ac4";ctx.fillRect(14,29,150,2)}
+function animate(){requestAnimationFrame(animate);const p=getMe();if(p)Object.assign(me,p);if(joined){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(dest){const d=Math.hypot(dest.x-me.x,dest.y-me.y);if(d>14){dx+=(dest.x-me.x)/d;dy+=(dest.y-me.y)/d}else dest=null}dx+=touchMove.x;dy+=touchMove.y;if(dx||dy){const l=Math.hypot(dx,dy);me.x=Math.max(20,Math.min(world.width-20,me.x+dx/l*5));me.y=Math.max(20,Math.min(world.height-20,me.y+dy/l*5))}const t=target();if(t)me.angle=Math.atan2(t.y-me.y,t.x-me.x);else if(dest)me.angle=Math.atan2(dest.y-me.y,dest.x-me.x);if(Date.now()-lastMove>55&&socket?.readyState===1){socket.send(JSON.stringify({type:"move",x:me.x,y:me.y,angle:me.angle}));lastMove=Date.now()}}
+ camera.x+=(me.x-camera.x)*.12;camera.y+=(me.y-camera.y)*.12;for(const s of shots)s.life--;shots=shots.filter(s=>s.life>0);draw();hud();renderRadar()}
 animate();
 const joystick=$("touchJoystick"),stick=$("touchStick");if(joystick&&stick){let active=null;const move=e=>{const r=joystick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,max/len);touchMove={x:dx/len*k,y:dy/len*k};stick.style.transform="translate("+touchMove.x*max+"px,"+touchMove.y*max+"px)"};joystick.addEventListener("pointerdown",e=>{active=e.pointerId;joystick.setPointerCapture(active);move(e)});joystick.addEventListener("pointermove",e=>{if(e.pointerId===active)move(e)});const up=e=>{if(e.pointerId!==active)return;active=null;touchMove={x:0,y:0};stick.style.transform="translate(0,0)"};joystick.addEventListener("pointerup",up);joystick.addEventListener("pointercancel",up)}
-
-/* Orbital MMO command deck */
 document.querySelectorAll(".deck-tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".deck-tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".game-panel").forEach(x=>x.classList.toggle("active",x.id==="panel-"+b.dataset.panel))}));
 const command=(type,extra={})=>{if(socket?.readyState===1)socket.send(JSON.stringify({type,...extra}))};
 $("repairShip").onclick=()=>command("repair");$("upgradeShip").onclick=()=>command("upgrade");$("researchDrive").onclick=()=>command("research",{kind:"drive"});$("researchLaser").onclick=()=>command("research",{kind:"laser"});$("sellOre").onclick=()=>command("sellOre");
